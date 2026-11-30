@@ -1,0 +1,8 @@
+{
+  "name": "MedAxis — Unified Patient Medical Record System",
+  "description": "Centralized Electronic Health Record platform where every patient has one permanent unique Patient ID across all hospitals with consent-governed access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
