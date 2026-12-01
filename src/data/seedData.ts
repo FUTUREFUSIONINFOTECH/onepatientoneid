@@ -69,7 +69,7 @@ export const INITIAL_PATIENTS: Patient[] = [
     bloodGroup: 'A+',
     address: '18 Koramangala 4th Block, Bengaluru, Karnataka 560034',
     emergencyContact: 'Raghavan Nair (Father) · +91 98451 22340',
-    avatarUrl: DEMO_IMAGES.priya,
+    avatarUrl: DEMO_IMAGES.arun,
     allergies: ['Dust Mites', 'Ibuprofen (Gastric Irritation)'],
     currentMedications: ['Levothyroxine 50mcg · Morning Fasting'],
     upcomingAppointments: [
