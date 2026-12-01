@@ -1,3 +1,4 @@
+
 name: Deploy Medaxis
 
 on:
@@ -38,6 +39,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Fix React Router refresh 404
+      - name: Configure SPA routing
+        run: cp dist/index.html dist/404.html
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
