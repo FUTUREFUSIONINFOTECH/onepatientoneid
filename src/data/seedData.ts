@@ -7,12 +7,18 @@ import {
   Patient,
 } from '../types/ehr';
 
+import arunAvatar from '../assets/images/patient_arun_avatar_1795413719967.jpg';
+import priyaAvatar from '../assets/images/patient_priya_avatar_1795413719559.jpg';
+import doctorAvatar from '../assets/images/doctor_clinical_avatar_1795413719060.jpg';
+import clinicHeroImage from '../assets/images/hero_medical_facility_1795413719392.jpg';
+import xrayChestImage from '../assets/images/xray_chest_demo_1795413720288.jpg';
+
 export const DEMO_IMAGES = {
-  arun: '/src/assets/images/patient_arun_avatar_1795413719967.jpg',
-  priya: '/src/assets/images/patient_priya_avatar_1795413719559.jpg',
-  doctor: '/src/assets/images/doctor_clinical_avatar_1795413719060.jpg',
-  clinicHero: '/src/assets/images/hero_medical_facility_1795413719392.jpg',
-  xrayChest: '/src/assets/images/xray_chest_demo_1795413720288.jpg',
+  arun: arunAvatar,
+  priya: priyaAvatar,
+  doctor: doctorAvatar,
+  clinicHero: clinicHeroImage,
+  xrayChest: xrayChestImage,
 };
 
 export const INITIAL_PATIENTS: Patient[] = [
