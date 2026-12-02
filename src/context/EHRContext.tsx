@@ -23,6 +23,17 @@ import {
 
 const STORAGE_KEY = 'medaxis_ehr_demo_state_v1';
 
+export interface HospitalPatientRegistration {
+  id: string;
+  patientId: string;
+  patientName: string;
+  hospitalId: string;
+  hospitalName: string;
+  registeredAt: string;
+  registeredBy: string;
+  status: 'active';
+}
+
 interface PersistedState {
   patients: Patient[];
   hospitals: Hospital[];
@@ -30,6 +41,7 @@ interface PersistedState {
   records: MedicalRecord[];
   consents: ConsentRecord[];
   auditLogs: AuditLog[];
+  hospitalRegistrations: HospitalPatientRegistration[];
   session: AuthSession | null;
 }
 
@@ -46,11 +58,6 @@ interface RegisterPatientInput {
   avatarUrl?: string;
   allergies?: string[];
   currentMedications?: string[];
-}
-
-interface PatientRegistrationActor {
-  actorName: string;
-  actorRole: UserRole;
 }
 
 interface RegisterHospitalInput {
@@ -73,7 +80,12 @@ interface EHRContextValue extends PersistedState {
     hospitalOverrideId?: string
   ) => { ok: boolean; error?: string };
   logout: () => void;
-  registerPatient: (input: RegisterPatientInput, actor?: PatientRegistrationActor) => Patient;
+  registerPatient: (input: RegisterPatientInput) => Patient;
+  registerPatientAtHospital: (
+    patientId: string,
+    hospitalId: string,
+    registeredBy: string
+  ) => HospitalPatientRegistration;
   requestConsent: (patientId: string, hospitalId: string, purpose: string) => void;
   updateConsentStatus: (consentId: string, status: ConsentStatus) => void;
   revokeHospitalAccess: (patientId: string, hospitalId: string) => void;
@@ -100,6 +112,7 @@ const defaultState = (): PersistedState => ({
   records: INITIAL_RECORDS,
   consents: INITIAL_CONSENTS,
   auditLogs: INITIAL_AUDIT_LOGS,
+  hospitalRegistrations: [],
   session: null,
 });
 
@@ -112,7 +125,12 @@ function loadInitialState(): PersistedState {
     if (!parsed.patients || !parsed.hospitals || !parsed.records) {
       return defaultState();
     }
-    return parsed;
+    return {
+      ...parsed,
+      hospitalRegistrations: Array.isArray(parsed.hospitalRegistrations)
+        ? parsed.hospitalRegistrations
+        : [],
+    };
   } catch {
     return defaultState();
   }
@@ -225,10 +243,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, session: null }));
   };
 
-  const registerPatient = (
-    input: RegisterPatientInput,
-    actor?: PatientRegistrationActor
-  ): Patient => {
+  const registerPatient = (input: RegisterPatientInput): Patient => {
     const fullName = input.fullName.trim();
     const mobile = input.mobile.trim();
     const email = input.email.trim().toLowerCase();
@@ -238,7 +253,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     }
 
     const duplicateMobile = state.patients.some(
-      (patient) => patient.mobile.replace(/\\D/g, '') === mobile.replace(/\\D/g, '')
+      (patient) => patient.mobile.replace(/\D/g, '') === mobile.replace(/\D/g, '')
     );
     if (duplicateMobile) {
       throw new Error('A patient is already registered with this mobile number.');
@@ -251,10 +266,9 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
       throw new Error('A patient is already registered with this email address.');
     }
 
-    // Generate the next ID from the largest existing MED-2026 sequence,
-    // rather than relying on array length (which can cause duplicate IDs).
+    // Only independent patient registration creates a permanent global Patient ID.
     const highestExistingNumber = state.patients.reduce((highest, patient) => {
-      const match = patient.id.match(/^MED-2026-(\\d+)$/);
+      const match = patient.id.match(/^MED-2026-(\d+)$/);
       return match ? Math.max(highest, Number(match[1])) : highest;
     }, 0);
     const newId = `MED-2026-${String(highestExistingNumber + 1).padStart(6, '0')}`;
@@ -279,33 +293,65 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
       registeredAt: new Date().toISOString(),
     };
 
-    const actorName = actor?.actorName?.trim() || newPatient.fullName;
-    const actorRole: UserRole = actor?.actorRole || 'patient';
-    const hospitalId =
-      actorRole === 'hospital' && state.session?.role === 'hospital'
-        ? state.session.userId
-        : undefined;
-    const hospitalName = actorRole === 'hospital' ? actorName : undefined;
-
     setState((prev) => ({
       ...prev,
       patients: [newPatient, ...prev.patients],
       auditLogs: appendAudit(prev.auditLogs, {
         patientId: newPatient.id,
         patientName: newPatient.fullName,
-        ...(hospitalId ? { hospitalId } : {}),
-        ...(hospitalName ? { hospitalName } : {}),
-        actorName,
-        actorRole,
+        actorName: newPatient.fullName,
+        actorRole: 'patient',
         action: 'PATIENT_REGISTERED',
-        purpose:
-          actorRole === 'hospital'
-            ? `Registered patient and issued unified Patient ID ${newPatient.id}`
-            : `Issued permanent unified Patient ID ${newPatient.id}`,
+        purpose: `Issued permanent unified Patient ID ${newPatient.id}`,
       }),
     }));
 
     return newPatient;
+  };
+
+  // Links an existing global patient identity to this hospital. It never creates a Patient ID.
+  const registerPatientAtHospital = (
+    patientId: string,
+    hospitalId: string,
+    registeredBy: string
+  ): HospitalPatientRegistration => {
+    const patient = state.patients.find((p) => p.id === patientId);
+    const hospital = state.hospitals.find((h) => h.id === hospitalId);
+
+    if (!patient) throw new Error('Patient ID not found. Ask the patient to register first.');
+    if (!hospital || hospital.status !== 'approved') {
+      throw new Error('This hospital is not approved for patient registration.');
+    }
+
+    const existing = state.hospitalRegistrations.find(
+      (link) => link.patientId === patientId && link.hospitalId === hospitalId
+    );
+    if (existing) return existing;
+
+    const registration: HospitalPatientRegistration = {
+      id: `HPR-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+      patientId: patient.id,
+      patientName: patient.fullName,
+      hospitalId: hospital.id,
+      hospitalName: hospital.name,
+      registeredAt: new Date().toISOString(),
+      registeredBy: registeredBy.trim() || hospital.name,
+      status: 'active',
+    };
+
+    setState((prev) => {
+      // Re-check inside the state update to avoid duplicate patient-hospital links.
+      const alreadyLinked = prev.hospitalRegistrations.some(
+        (link) => link.patientId === patientId && link.hospitalId === hospitalId
+      );
+      if (alreadyLinked) return prev;
+      return {
+        ...prev,
+        hospitalRegistrations: [registration, ...prev.hospitalRegistrations],
+      };
+    });
+
+    return registration;
   };
 
   const requestConsent = (patientId: string, hospitalId: string, purpose: string) => {
@@ -595,6 +641,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
         login,
         logout,
         registerPatient,
+        registerPatientAtHospital,
         requestConsent,
         updateConsentStatus,
         revokeHospitalAccess,

@@ -40,7 +40,9 @@ export function HospitalPortal() {
     records,
     consents,
     auditLogs,
+    hospitalRegistrations,
     login,
+    registerPatientAtHospital,
     requestConsent,
     logHospitalRecordView,
     triggerEmergencyAccess,
@@ -192,8 +194,10 @@ export function HospitalPortal() {
               hospitalDoctors={hospitalDoctors}
               patients={patients}
               records={records}
+              hospitalRegistrations={hospitalRegistrations}
               emergencyUnlockedPatientIds={emergencyUnlockedPatientIds}
               getConsentStatus={getConsentStatus}
+              onRegisterPatientAtHospital={registerPatientAtHospital}
               onRequestConsent={requestConsent}
               onLogView={logHospitalRecordView}
               onUnlockEmergency={handleUnlockEmergency}
@@ -403,8 +407,10 @@ function HospitalPatientSearch({
   hospitalDoctors,
   patients,
   records,
+  hospitalRegistrations,
   emergencyUnlockedPatientIds,
   getConsentStatus,
+  onRegisterPatientAtHospital,
   onRequestConsent,
   onLogView,
   onUnlockEmergency,
@@ -415,8 +421,10 @@ function HospitalPatientSearch({
   hospitalDoctors: ReturnType<typeof useEHR>['doctors'];
   patients: Patient[];
   records: MedicalRecord[];
+  hospitalRegistrations: ReturnType<typeof useEHR>['hospitalRegistrations'];
   emergencyUnlockedPatientIds: string[];
   getConsentStatus: ReturnType<typeof useEHR>['getConsentStatus'];
+  onRegisterPatientAtHospital: ReturnType<typeof useEHR>['registerPatientAtHospital'];
   onRequestConsent: ReturnType<typeof useEHR>['requestConsent'];
   onLogView: ReturnType<typeof useEHR>['logHospitalRecordView'];
   onUnlockEmergency: (patientId: string, actorName: string, reason: string) => void;
@@ -480,15 +488,25 @@ function HospitalPatientSearch({
   const isEmergencyUnlocked = foundPatient
     ? emergencyUnlockedPatientIds.includes(foundPatient.id)
     : false;
-  const hasAccess = consent?.status === 'approved' || isEmergencyUnlocked;
+  const hospitalRegistration = foundPatient
+    ? hospitalRegistrations.find(
+        (link) => link.patientId === foundPatient.id && link.hospitalId === hospital.id
+      )
+    : undefined;
+  const isRegisteredAtHospital = Boolean(hospitalRegistration);
+  const canViewExternalRecords = consent?.status === 'approved' || isEmergencyUnlocked;
+  const hasAccess = isRegisteredAtHospital || isEmergencyUnlocked;
 
   const patientRecords = useMemo(() => {
     if (!foundPatient) return [];
     return records
       .filter((r) => r.patientId === foundPatient.id)
+      // The current hospital can see its own records; records from other hospitals
+      // remain consent-protected (or emergency break-glass authorized).
+      .filter((r) => r.hospitalId === hospital.id || canViewExternalRecords)
       .filter((r) => activeCategoryFilter === 'ALL' || r.category === activeCategoryFilter)
       .sort((a, b) => b.visitDate.localeCompare(a.visitDate));
-  }, [foundPatient, records, activeCategoryFilter]);
+  }, [foundPatient, records, activeCategoryFilter, hospital.id, canViewExternalRecords]);
 
   const handleOpenRecordAndLog = (rec: MedicalRecord) => {
     if (foundPatient) {
@@ -639,18 +657,43 @@ function HospitalPatientSearch({
                   {foundPatient.fullName}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Medical records are protected by patient consent governance.
+                  Permanent patient identity verified. Register this existing ID with your hospital;
+                  cross-hospital records still require patient consent.
                 </p>
               </div>
             </div>
 
-            <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg self-start">
-              {consent?.status === 'pending'
-                ? 'Consent Request Pending Patient Approval'
-                : consent?.status === 'revoked'
-                ? 'Access Previously Revoked by Patient'
-                : 'Authorization Required'}
-            </span>
+            <div className="flex flex-col items-start sm:items-end gap-2">
+              <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+                {consent?.status === 'pending'
+                  ? 'Consent Request Pending Patient Approval'
+                  : consent?.status === 'revoked'
+                  ? 'Access Previously Revoked by Patient'
+                  : 'Hospital Registration Required'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    onRegisterPatientAtHospital(
+                      foundPatient.id,
+                      hospital.id,
+                      hospitalDoctors[0]?.name || hospital.name
+                    );
+                    setSavedNotice(
+                      `${foundPatient.id} is now registered at ${hospital.name}. The permanent Patient ID has not changed.`
+                    );
+                    setTimeout(() => setSavedNotice(''), 5000);
+                  } catch (error) {
+                    setSavedNotice(error instanceof Error ? error.message : 'Unable to register patient.');
+                    setTimeout(() => setSavedNotice(''), 5000);
+                  }
+                }}
+                className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
+              >
+                Register Existing Patient at This Hospital
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -746,7 +789,9 @@ function HospitalPatientSearch({
                     <span className="font-semibold text-emerald-700">
                       {isEmergencyUnlocked
                         ? 'Emergency Break-Glass Active'
-                        : 'Patient Consent Authorized'}
+                        : canViewExternalRecords
+                        ? 'Patient Consent Authorized'
+                        : 'Registered at This Hospital'}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="text-slate-500 tabular-nums">
@@ -760,6 +805,11 @@ function HospitalPatientSearch({
                     {foundPatient.mobile} <span aria-hidden="true">·</span> Emergency:{' '}
                     {foundPatient.emergencyContact}
                   </p>
+                  {hospitalRegistration && (
+                    <p className="text-[11px] text-emerald-700 mt-1">
+                      Hospital registration: {new Date(hospitalRegistration.registeredAt).toLocaleString()}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -794,7 +844,32 @@ function HospitalPatientSearch({
             </div>
           </div>
 
-          {/* Complete Cross-Hospital Medical History */}
+          {!canViewExternalRecords && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-amber-900">Cross-hospital history is still protected</p>
+                <p className="text-xs text-amber-800 mt-1">
+                  This patient is registered at {hospital.name}. You can add this hospital's records,
+                  but records from other hospitals remain hidden until the patient approves access.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onRequestConsent(
+                    foundPatient.id,
+                    hospital.id,
+                    purposeInput || 'Clinical review of cross-hospital medical history'
+                  )
+                }
+                className="shrink-0 px-4 py-2 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                {consent?.status === 'pending' ? 'Resend Consent Request' : 'Request Consent'}
+              </button>
+            </div>
+          )}
+
+          {/* Hospital records are always visible to the originating hospital; external records require consent. */}
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -802,8 +877,8 @@ function HospitalPatientSearch({
                   Unified Cross-Hospital Medical History ({patientRecords.length})
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Includes read-only records from external facilities plus records authored by{' '}
-                  {hospital.name}.
+                  Showing records authored by {hospital.name}
+                  {canViewExternalRecords ? ' and consent-authorized external facilities.' : '. External records are hidden until consent is approved.'}
                 </p>
               </div>
 

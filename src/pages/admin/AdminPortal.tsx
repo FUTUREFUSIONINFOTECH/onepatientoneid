@@ -31,6 +31,7 @@ export function AdminPortal() {
     doctors,
     records,
     auditLogs,
+    hospitalRegistrations,
     login,
     approveHospital,
     rejectHospital,
@@ -80,6 +81,7 @@ export function AdminPortal() {
       badge: pendingHospitals.length,
     },
     { label: 'Manage Patients', to: '/admin/patients', icon: Users },
+    { label: 'Hospital Patient Links', to: '/admin/patient-links', icon: Activity },
     { label: 'Doctors Directory', to: '/admin/doctors', icon: Stethoscope },
     { label: 'System Audit Logs', to: '/admin/audit-logs', icon: Activity },
   ];
@@ -110,6 +112,7 @@ export function AdminPortal() {
               doctorsCount={doctors.length}
               records={records}
               auditLogs={auditLogs}
+              hospitalRegistrations={hospitalRegistrations}
               onApproveHospital={approveHospital}
               onRejectHospital={rejectHospital}
             />
@@ -129,6 +132,16 @@ export function AdminPortal() {
         <Route
           path="patients"
           element={<ManagePatientsView patients={patients} records={records} />}
+        />
+        <Route
+          path="patient-links"
+          element={
+            <HospitalPatientLinksView
+              registrations={hospitalRegistrations}
+              patients={patients}
+              hospitals={hospitals}
+            />
+          }
         />
         <Route
           path="doctors"
@@ -152,6 +165,7 @@ function AdminOverview({
   doctorsCount,
   records,
   auditLogs,
+  hospitalRegistrations,
   onApproveHospital,
   onRejectHospital,
 }: {
@@ -160,6 +174,7 @@ function AdminOverview({
   doctorsCount: number;
   records: ReturnType<typeof useEHR>['records'];
   auditLogs: ReturnType<typeof useEHR>['auditLogs'];
+  hospitalRegistrations: ReturnType<typeof useEHR>['hospitalRegistrations'];
   onApproveHospital: (id: string) => void;
   onRejectHospital: (id: string) => void;
 }) {
@@ -192,7 +207,7 @@ function AdminOverview({
   return (
     <div className="space-y-6">
       {/* 4-Column Network KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 p-5">
           <p className="text-xs text-slate-500">Total Registered Patients</p>
           <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
@@ -217,12 +232,31 @@ function AdminOverview({
           <p className="text-xs text-slate-500 mt-1">Verified practitioners</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <p className="text-xs text-slate-500">Hospital Patient Registrations</p>
+          <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            {hospitalRegistrations.length}
+          </p>
+          <p className="text-xs text-teal-800 mt-1">Patient-to-hospital links</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-5">
           <p className="text-xs text-slate-500">Total Medical Records</p>
           <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
             {records.length}
           </p>
           <p className="text-xs text-slate-500 mt-1">Across 10 EHR categories</p>
         </div>
+      </div>
+
+      <div className="flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50/60 px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold text-slate-900">Patient registrations by hospital</p>
+          <p className="text-xs text-slate-600 mt-0.5">
+            Track the same permanent Patient ID across multiple approved hospitals.
+          </p>
+        </div>
+        <Link to="/admin/patient-links" className="text-xs font-semibold text-teal-800 hover:underline">
+          View registrations ({hospitalRegistrations.length})
+        </Link>
       </div>
 
       {/* Charts */}
@@ -685,6 +719,129 @@ function ManagePatientsView({
                 </tr>
               );
             })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+
+function HospitalPatientLinksView({
+  registrations,
+  patients,
+  hospitals,
+}: {
+  registrations: ReturnType<typeof useEHR>['hospitalRegistrations'];
+  patients: ReturnType<typeof useEHR>['patients'];
+  hospitals: ReturnType<typeof useEHR>['hospitals'];
+}) {
+  const [query, setQuery] = useState('');
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return registrations
+      .filter((item) => {
+        if (!q) return true;
+        return (
+          item.patientId.toLowerCase().includes(q) ||
+          item.patientName.toLowerCase().includes(q) ||
+          item.hospitalName.toLowerCase().includes(q) ||
+          item.registeredBy.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.registeredAt.localeCompare(a.registeredAt));
+  }, [registrations, query]);
+
+  const uniquePatients = new Set(registrations.map((item) => item.patientId)).size;
+  const uniqueHospitals = new Set(registrations.map((item) => item.hospitalId)).size;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="font-display text-xl font-bold text-slate-900">
+          Patient Registrations by Hospital ({registrations.length})
+        </h2>
+        <p className="text-sm text-slate-600 mt-0.5">
+          Each row links an existing permanent Patient ID to a hospital. No new global Patient ID is created here.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Hospital Registrations</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{registrations.length}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Unique Patients Linked</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{uniquePatients}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <p className="text-xs text-slate-500">Hospitals With Registrations</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{uniqueHospitals}</p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 p-4">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search Patient ID, patient name, hospital, or staff..."
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs"
+          />
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+            <tr>
+              <th className="py-3 px-4 font-semibold">Permanent Patient ID</th>
+              <th className="py-3 px-4 font-semibold">Patient Name</th>
+              <th className="py-3 px-4 font-semibold">Hospital</th>
+              <th className="py-3 px-4 font-semibold">Registered By</th>
+              <th className="py-3 px-4 font-semibold">Date & Time</th>
+              <th className="py-3 px-4 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.map((item) => {
+              const patient = patients.find((p) => p.id === item.patientId);
+              const hospital = hospitals.find((h) => h.id === item.hospitalId);
+              return (
+                <tr key={item.id} className="hover:bg-slate-50">
+                  <td className="py-3.5 px-4 font-mono text-xs font-semibold text-teal-800 whitespace-nowrap">
+                    {item.patientId}
+                  </td>
+                  <td className="py-3.5 px-4 text-xs font-semibold text-slate-900">
+                    {patient?.fullName || item.patientName}
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-slate-700">
+                    <p className="font-semibold">{hospital?.name || item.hospitalName}</p>
+                    <p className="text-slate-500">{hospital?.city || ''}</p>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-slate-600">{item.registeredBy}</td>
+                  <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                    {new Date(item.registeredAt).toLocaleString()}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                      {item.status}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+            {filtered.length === 0 && (
+              <tr>
+                <td colSpan={6} className="py-10 px-4 text-center text-xs text-slate-500">
+                  {registrations.length === 0
+                    ? 'No hospital patient registrations yet. Register an existing Patient ID from the Hospital Portal.'
+                    : 'No registrations match your search.'}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
