@@ -37,21 +37,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Build MedWallet
         run: npm run build
 
-      # Fix React Router refresh 404
+      - name: Verify build output
+        run: |
+          test -f dist/index.html
+          ls -la dist
+
       - name: Configure SPA routing
         run: cp dist/index.html dist/404.html
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload dist
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          name: github-pages
+          path: ./dist
 
-      - name: Deploy
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
