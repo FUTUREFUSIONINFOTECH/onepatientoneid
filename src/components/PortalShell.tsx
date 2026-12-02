@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   LogOut,
   Menu,
   RefreshCw,
@@ -56,13 +55,20 @@ export function PortalShell({
     return location.pathname.startsWith(to);
   };
 
+  const logoSrc = `${import.meta.env.BASE_URL}images/medwallet-logo.webp`;
+
   const SidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
       <div className="px-5 py-5 border-b border-slate-200">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-            <Activity className="w-4 h-4" />
-          </div>
+          <img
+            src={logoSrc}
+            alt="MedWallet logo"
+            className="w-9 h-9 rounded-lg object-contain shrink-0"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none';
+            }}
+          />
           <span className="font-display font-bold text-lg tracking-tight text-slate-900 whitespace-nowrap">
             MedWallet
           </span>
