@@ -27,6 +27,7 @@ export interface HospitalPatientRegistration {
   id: string;
   patientId: string;
   patientName: string;
+  hospitalPatientId: string;
   hospitalId: string;
   hospitalName: string;
   registeredAt: string;
@@ -86,6 +87,11 @@ interface EHRContextValue extends PersistedState {
     hospitalId: string,
     registeredBy: string
   ) => HospitalPatientRegistration;
+  registerNewPatientAtHospital: (
+    input: RegisterPatientInput,
+    hospitalId: string,
+    registeredBy: string
+  ) => { patient: Patient; registration: HospitalPatientRegistration };
   requestConsent: (patientId: string, hospitalId: string, purpose: string) => void;
   updateConsentStatus: (consentId: string, status: ConsentStatus) => void;
   revokeHospitalAccess: (patientId: string, hospitalId: string) => void;
@@ -128,7 +134,12 @@ function loadInitialState(): PersistedState {
     return {
       ...parsed,
       hospitalRegistrations: Array.isArray(parsed.hospitalRegistrations)
-        ? parsed.hospitalRegistrations
+        ? parsed.hospitalRegistrations.map((link: any, index: number) => ({
+            ...link,
+            hospitalPatientId:
+              link.hospitalPatientId ||
+              `HPR-${String(link.hospitalId || 'HOSP').replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase()}-${String(index + 1).padStart(6, '0')}`,
+          }))
         : [],
     };
   } catch {
@@ -309,6 +320,21 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     return newPatient;
   };
 
+  const createHospitalPatientNumber = (
+    hospitalId: string,
+    currentLinks: HospitalPatientRegistration[]
+  ) => {
+    const hospitalCode = hospitalId.replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase() || 'HOSP';
+    const nextNumber =
+      currentLinks
+        .filter((link) => link.hospitalId === hospitalId)
+        .reduce((max, link) => {
+          const match = link.hospitalPatientId?.match(/-(\d+)$/);
+          return match ? Math.max(max, Number(match[1])) : max;
+        }, 0) + 1;
+    return `HPR-${hospitalCode}-${String(nextNumber).padStart(6, '0')}`;
+  };
+
   // Links an existing global patient identity to this hospital. It never creates a Patient ID.
   const registerPatientAtHospital = (
     patientId: string,
@@ -332,6 +358,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
       id: `HPR-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
       patientId: patient.id,
       patientName: patient.fullName,
+      hospitalPatientId: createHospitalPatientNumber(hospital.id, state.hospitalRegistrations),
       hospitalId: hospital.id,
       hospitalName: hospital.name,
       registeredAt: new Date().toISOString(),
@@ -352,6 +379,87 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     });
 
     return registration;
+  };
+
+  // Hospital walk-in registration: create one permanent global ID and one local hospital ID.
+  // This is atomic so the hospital link is created together with the patient profile.
+  const registerNewPatientAtHospital = (
+    input: RegisterPatientInput,
+    hospitalId: string,
+    registeredBy: string
+  ): { patient: Patient; registration: HospitalPatientRegistration } => {
+    const hospital = state.hospitals.find((h) => h.id === hospitalId);
+    if (!hospital || hospital.status !== 'approved') {
+      throw new Error('This hospital is not approved for patient registration.');
+    }
+
+    const fullName = input.fullName.trim();
+    const mobile = input.mobile.trim();
+    const email = input.email.trim().toLowerCase();
+    if (!fullName || !input.dob || !mobile || !email || !input.address.trim() || !input.emergencyContact.trim()) {
+      throw new Error('Please complete all required patient details.');
+    }
+    const normalizedMobile = mobile.replace(/\D/g, '');
+    if (normalizedMobile.length < 10) throw new Error('Enter a valid mobile number.');
+    if (state.patients.some((p) => p.mobile.replace(/\D/g, '') === normalizedMobile)) {
+      throw new Error('This mobile number is already registered. Search using the mobile number and link the existing Patient ID.');
+    }
+    if (state.patients.some((p) => p.email.trim().toLowerCase() === email)) {
+      throw new Error('This email is already registered. Search using the patient mobile number or permanent ID.');
+    }
+
+    const highestExistingNumber = state.patients.reduce((highest, patient) => {
+      const match = patient.id.match(/^MED-2026-(\d+)$/);
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0);
+    const patientId = `MED-2026-${String(highestExistingNumber + 1).padStart(6, '0')}`;
+    const patient: Patient = {
+      id: patientId,
+      fullName,
+      dob: input.dob,
+      gender: input.gender,
+      mobile,
+      email,
+      password: input.password?.trim() || 'patient123',
+      bloodGroup: input.bloodGroup,
+      address: input.address.trim(),
+      emergencyContact: input.emergencyContact.trim(),
+      avatarUrl: input.avatarUrl || (input.gender === 'Female' ? DEMO_IMAGES.priya : DEMO_IMAGES.arun),
+      allergies: input.allergies ?? [],
+      currentMedications: input.currentMedications ?? [],
+      upcomingAppointments: [],
+      registeredAt: new Date().toISOString(),
+    };
+
+    const registration: HospitalPatientRegistration = {
+      id: `HPR-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+      patientId,
+      patientName: fullName,
+      hospitalPatientId: createHospitalPatientNumber(hospitalId, state.hospitalRegistrations),
+      hospitalId,
+      hospitalName: hospital.name,
+      registeredAt: new Date().toISOString(),
+      registeredBy: registeredBy.trim() || hospital.name,
+      status: 'active',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      patients: [patient, ...prev.patients],
+      hospitalRegistrations: [registration, ...prev.hospitalRegistrations],
+      auditLogs: appendAudit(prev.auditLogs, {
+        patientId,
+        patientName: fullName,
+        hospitalId,
+        hospitalName: hospital.name,
+        actorName: registeredBy.trim() || hospital.name,
+        actorRole: 'hospital',
+        action: 'PATIENT_REGISTERED',
+        purpose: `New patient registered at ${hospital.name}; permanent ID ${patientId}; local hospital ID ${registration.hospitalPatientId}`,
+      }),
+    }));
+
+    return { patient, registration };
   };
 
   const requestConsent = (patientId: string, hospitalId: string, purpose: string) => {
@@ -642,6 +750,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
         logout,
         registerPatient,
         registerPatientAtHospital,
+        registerNewPatientAtHospital,
         requestConsent,
         updateConsentStatus,
         revokeHospitalAccess,
