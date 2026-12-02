@@ -78,14 +78,14 @@ export function RegisterPatientPage() {
           to="/"
           className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"
         >
-          <img
-            src={`${import.meta.env.BASE_URL}images/medwallet-logo.png`}
-            alt="MedWallet"
-            className="h-12 w-44 max-w-[45vw] object-contain object-left"
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-            }}
-          />
+         <img
+  src={`${import.meta.env.BASE_URL}images/medwallet-logo.png`}
+  alt="MedWallet"
+  className="h-20 w-64 max-w-[55vw] object-contain object-left"
+  onError={(event) => {
+    event.currentTarget.style.display = 'none';
+  }}
+/>
         </Link>
 
         <Link

@@ -64,13 +64,13 @@ export function LoginPage() {
           aria-label="MedWallet home"
         >
           <img
-            src={logoSrc}
-            alt="MedWallet"
-            className="h-12 w-auto max-w-[200px] object-contain object-left"
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-            }}
-          />
+  src={logoSrc}
+  alt="MedWallet"
+  className="h-20 w-auto max-w-[260px] object-contain object-left"
+  onError={(event) => {
+    event.currentTarget.style.display = 'none';
+  }}
+/>
         </Link>
 
         <Link

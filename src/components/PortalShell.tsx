@@ -62,13 +62,13 @@ export function PortalShell({
       <div className="px-5 py-5 border-b border-slate-200">
         <Link to="/" className="flex items-center group" aria-label="MedWallet home">
           <img
-            src={logoSrc}
-            alt="MedWallet"
-            className="h-14 w-52 max-w-full object-contain object-left"
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-            }}
-          />
+  src={logoSrc}
+  alt="MedWallet"
+  className="h-20 w-64 max-w-full object-contain object-left"
+  onError={(event) => {
+    event.currentTarget.style.display = 'none';
+  }}
+/>
         </Link>
         <div className="mt-3 pt-3 border-t border-slate-100">
           <p className="text-xs font-semibold text-teal-800 truncate">{portalTitle}</p>
