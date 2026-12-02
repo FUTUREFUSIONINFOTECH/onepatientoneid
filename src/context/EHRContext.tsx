@@ -44,6 +44,13 @@ interface RegisterPatientInput {
   address: string;
   emergencyContact: string;
   avatarUrl?: string;
+  allergies?: string[];
+  currentMedications?: string[];
+}
+
+interface PatientRegistrationActor {
+  actorName: string;
+  actorRole: UserRole;
 }
 
 interface RegisterHospitalInput {
@@ -66,7 +73,7 @@ interface EHRContextValue extends PersistedState {
     hospitalOverrideId?: string
   ) => { ok: boolean; error?: string };
   logout: () => void;
-  registerPatient: (input: RegisterPatientInput) => Patient;
+  registerPatient: (input: RegisterPatientInput, actor?: PatientRegistrationActor) => Patient;
   requestConsent: (patientId: string, hospitalId: string, purpose: string) => void;
   updateConsentStatus: (consentId: string, status: ConsentStatus) => void;
   revokeHospitalAccess: (patientId: string, hospitalId: string) => void;
@@ -98,7 +105,8 @@ const defaultState = (): PersistedState => ({
 
 function loadInitialState(): PersistedState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    if (typeof window === 'undefined') return defaultState();
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw) as PersistedState;
     if (!parsed.patients || !parsed.hospitals || !parsed.records) {
@@ -117,7 +125,9 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
     } catch {
       // Ignore quota errors in restricted preview browsers
     }
@@ -215,28 +225,67 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, session: null }));
   };
 
-  const registerPatient = (input: RegisterPatientInput): Patient => {
-    const nextNum = state.patients.length + 1;
-    const padded = String(nextNum).padStart(6, '0');
-    const newId = `MED-2026-${padded}`;
+  const registerPatient = (
+    input: RegisterPatientInput,
+    actor?: PatientRegistrationActor
+  ): Patient => {
+    const fullName = input.fullName.trim();
+    const mobile = input.mobile.trim();
+    const email = input.email.trim().toLowerCase();
+
+    if (!fullName || !input.dob || !mobile || !email) {
+      throw new Error('Please complete the required patient details.');
+    }
+
+    const duplicateMobile = state.patients.some(
+      (patient) => patient.mobile.replace(/\\D/g, '') === mobile.replace(/\\D/g, '')
+    );
+    if (duplicateMobile) {
+      throw new Error('A patient is already registered with this mobile number.');
+    }
+
+    const duplicateEmail = state.patients.some(
+      (patient) => patient.email.trim().toLowerCase() === email
+    );
+    if (duplicateEmail) {
+      throw new Error('A patient is already registered with this email address.');
+    }
+
+    // Generate the next ID from the largest existing MED-2026 sequence,
+    // rather than relying on array length (which can cause duplicate IDs).
+    const highestExistingNumber = state.patients.reduce((highest, patient) => {
+      const match = patient.id.match(/^MED-2026-(\\d+)$/);
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0);
+    const newId = `MED-2026-${String(highestExistingNumber + 1).padStart(6, '0')}`;
 
     const newPatient: Patient = {
       id: newId,
-      fullName: input.fullName.trim(),
+      fullName,
       dob: input.dob,
       gender: input.gender,
-      mobile: input.mobile.trim(),
-      email: input.email.trim().toLowerCase(),
-      password: input.password || 'patient123',
+      mobile,
+      email,
+      password: input.password?.trim() || 'patient123',
       bloodGroup: input.bloodGroup,
       address: input.address.trim(),
       emergencyContact: input.emergencyContact.trim(),
-      avatarUrl: input.avatarUrl || (input.gender === 'Female' ? DEMO_IMAGES.priya : DEMO_IMAGES.arun),
-      allergies: [],
-      currentMedications: [],
+      avatarUrl:
+        input.avatarUrl ||
+        (input.gender === 'Female' ? DEMO_IMAGES.priya : DEMO_IMAGES.arun),
+      allergies: input.allergies ?? [],
+      currentMedications: input.currentMedications ?? [],
       upcomingAppointments: [],
       registeredAt: new Date().toISOString(),
     };
+
+    const actorName = actor?.actorName?.trim() || newPatient.fullName;
+    const actorRole: UserRole = actor?.actorRole || 'patient';
+    const hospitalId =
+      actorRole === 'hospital' && state.session?.role === 'hospital'
+        ? state.session.userId
+        : undefined;
+    const hospitalName = actorRole === 'hospital' ? actorName : undefined;
 
     setState((prev) => ({
       ...prev,
@@ -244,10 +293,15 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
       auditLogs: appendAudit(prev.auditLogs, {
         patientId: newPatient.id,
         patientName: newPatient.fullName,
-        actorName: newPatient.fullName,
-        actorRole: 'patient',
+        ...(hospitalId ? { hospitalId } : {}),
+        ...(hospitalName ? { hospitalName } : {}),
+        actorName,
+        actorRole,
         action: 'PATIENT_REGISTERED',
-        purpose: `Issued permanent unified Patient ID ${newPatient.id}`,
+        purpose:
+          actorRole === 'hospital'
+            ? `Registered patient and issued unified Patient ID ${newPatient.id}`
+            : `Issued permanent unified Patient ID ${newPatient.id}`,
       }),
     }));
 
@@ -529,7 +583,9 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
   const resetDemoData = () => {
     const fresh = defaultState();
     setState(fresh);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    }
   };
 
   return (

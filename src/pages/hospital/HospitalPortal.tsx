@@ -46,6 +46,7 @@ export function HospitalPortal() {
     triggerEmergencyAccess,
     addMedicalRecord,
     getConsentStatus,
+    registerPatient,
   } = useEHR();
 
   const [selectedRecord, setSelectedRecord] = useState<MedicalRecord | null>(null);
@@ -198,6 +199,7 @@ export function HospitalPortal() {
               onLogView={logHospitalRecordView}
               onUnlockEmergency={handleUnlockEmergency}
               onAddRecord={addMedicalRecord}
+              onRegisterPatient={registerPatient}
               onSelectRecord={setSelectedRecord}
             />
           }
@@ -409,6 +411,7 @@ function HospitalPatientSearch({
   onLogView,
   onUnlockEmergency,
   onAddRecord,
+  onRegisterPatient,
   onSelectRecord,
 }: {
   hospital: NonNullable<ReturnType<typeof useEHR>['hospitals'][number]>;
@@ -421,6 +424,7 @@ function HospitalPatientSearch({
   onLogView: ReturnType<typeof useEHR>['logHospitalRecordView'];
   onUnlockEmergency: (patientId: string, actorName: string, reason: string) => void;
   onAddRecord: ReturnType<typeof useEHR>['addMedicalRecord'];
+  onRegisterPatient: ReturnType<typeof useEHR>['registerPatient'];
   onSelectRecord: (rec: MedicalRecord) => void;
 }) {
   const [searchInput, setSearchInput] = useState('MED-2026-000001');
@@ -455,17 +459,100 @@ function HospitalPatientSearch({
   const [reportFileName, setReportFileName] = useState('');
   const [reportFileType, setReportFileType] = useState<'PDF' | 'IMAGE'>('PDF');
   const [savedNotice, setSavedNotice] = useState('');
+  const [registerModalOpen, setRegisterModalOpen] = useState(false);
+  const [registrationError, setRegistrationError] = useState('');
+  const [registrationForm, setRegistrationForm] = useState({
+    fullName: '',
+    dob: '',
+    gender: 'Male' as Patient['gender'],
+    mobile: '',
+    email: '',
+    bloodGroup: 'O+' as Patient['bloodGroup'],
+    address: '',
+    emergencyContact: '',
+    allergiesText: '',
+    medicationsText: '',
+  });
+
+  const updateRegistrationField = (
+    field: keyof typeof registrationForm,
+    value: string
+  ) => {
+    setRegistrationForm((prev) => ({ ...prev, [field]: value }));
+    if (registrationError) setRegistrationError('');
+  };
+
+  const resetRegistrationForm = () => {
+    setRegistrationForm({
+      fullName: '',
+      dob: '',
+      gender: 'Male',
+      mobile: '',
+      email: '',
+      bloodGroup: 'O+',
+      address: '',
+      emergencyContact: '',
+      allergiesText: '',
+      medicationsText: '',
+    });
+    setRegistrationError('');
+  };
+
+  const handleRegisterPatient = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setRegistrationError('');
+
+    try {
+      const createdPatient = onRegisterPatient(
+        {
+          fullName: registrationForm.fullName,
+          dob: registrationForm.dob,
+          gender: registrationForm.gender,
+          mobile: registrationForm.mobile,
+          email: registrationForm.email,
+          bloodGroup: registrationForm.bloodGroup,
+          address: registrationForm.address,
+          emergencyContact: registrationForm.emergencyContact,
+          allergies: registrationForm.allergiesText
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean),
+          currentMedications: registrationForm.medicationsText
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean),
+        },
+        { actorName: hospital.name, actorRole: 'hospital' }
+      );
+
+      setSearchInput(createdPatient.id);
+      setSelectedPatientId(createdPatient.id);
+      setActiveCategoryFilter('ALL');
+      setSavedNotice(
+        `Patient registered successfully. Unified Patient ID: ${createdPatient.id}`
+      );
+      setRegisterModalOpen(false);
+      resetRegistrationForm();
+    } catch (error) {
+      setRegistrationError(
+        error instanceof Error ? error.message : 'Unable to register this patient. Please try again.'
+      );
+    }
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchInput.trim().toLowerCase().replace(/\s+/g, '');
     if (!q) return;
-    const found = patients.find(
-      (p) =>
+    const normalizedQuery = q.replace(/\D/g, '');
+    const found = patients.find((p) => {
+      const normalizedMobile = p.mobile.replace(/\D/g, '');
+      return (
         p.id.toLowerCase() === q ||
-        p.mobile.replace(/[\s+-]/g, '').includes(q.replace(/[\s+-]/g, '')) ||
-        p.fullName.toLowerCase().includes(searchInput.trim().toLowerCase())
-    );
+        (normalizedQuery.length >= 8 && normalizedMobile === normalizedQuery) ||
+        p.fullName.toLowerCase() === searchInput.trim().toLowerCase()
+      );
+    });
     setSelectedPatientId(found ? found.id : 'NOT_FOUND');
   };
 
@@ -552,14 +639,27 @@ function HospitalPatientSearch({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-xl font-bold text-slate-900">
-          Search Patient by Unique ID or Mobile Number
-        </h2>
-        <p className="text-sm text-slate-600 mt-0.5">
-          Verify patient identity, check consent status, review cross-hospital history, and append
-          new consultations.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold text-slate-900">
+            Search Patient by Unique ID or Mobile Number
+          </h2>
+          <p className="text-sm text-slate-600 mt-0.5">
+            Search existing patient profiles, register new patients, manage consent, and append
+            clinical consultations.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setRegistrationError('');
+            setRegisterModalOpen(true);
+          }}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 transition-colors shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          Register New Patient
+        </button>
       </div>
 
       {/* Search Bar + Quick Demo Patient Selector */}
@@ -868,6 +968,241 @@ function HospitalPatientSearch({
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Register New Patient Modal */}
+      {registerModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-3 sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="register-patient-title"
+        >
+          <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">
+                  Patient onboarding · {hospital.name}
+                </p>
+                <h3
+                  id="register-patient-title"
+                  className="mt-1 font-display text-lg font-bold text-slate-900"
+                >
+                  Register New Patient
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Enter the patient details to create a unified medical profile.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setRegisterModalOpen(false);
+                  resetRegistrationForm();
+                }}
+                className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleRegisterPatient} className="space-y-5 overflow-y-auto p-5 sm:p-6">
+              {registrationError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
+                >
+                  {registrationError}
+                </div>
+              )}
+
+              <section className="space-y-3">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Personal Information</h4>
+                  <p className="text-xs text-slate-500">Basic identity and demographic details</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Patient Full Name *
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      autoComplete="name"
+                      value={registrationForm.fullName}
+                      onChange={(e) => updateRegistrationField('fullName', e.target.value)}
+                      placeholder="Enter patient's full name"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Date of Birth *
+                    </label>
+                    <input
+                      required
+                      type="date"
+                      max={new Date().toISOString().slice(0, 10)}
+                      value={registrationForm.dob}
+                      onChange={(e) => updateRegistrationField('dob', e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Gender *
+                    </label>
+                    <select
+                      required
+                      value={registrationForm.gender}
+                      onChange={(e) => updateRegistrationField('gender', e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Blood Group *
+                    </label>
+                    <select
+                      required
+                      value={registrationForm.bloodGroup}
+                      onChange={(e) => updateRegistrationField('bloodGroup', e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    >
+                      {(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const).map((group) => (
+                        <option key={group} value={group}>{group}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-3 border-t border-slate-100 pt-4">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Contact Information</h4>
+                  <p className="text-xs text-slate-500">Used for patient identification and communication</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Mobile Number *
+                    </label>
+                    <input
+                      required
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      pattern="[0-9+() .-]{8,20}"
+                      value={registrationForm.mobile}
+                      onChange={(e) => updateRegistrationField('mobile', e.target.value)}
+                      placeholder="Enter mobile number"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Email Address *
+                    </label>
+                    <input
+                      required
+                      type="email"
+                      autoComplete="email"
+                      value={registrationForm.email}
+                      onChange={(e) => updateRegistrationField('email', e.target.value)}
+                      placeholder="patient@example.com"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Emergency Contact *
+                    </label>
+                    <input
+                      required
+                      type="tel"
+                      value={registrationForm.emergencyContact}
+                      onChange={(e) => updateRegistrationField('emergencyContact', e.target.value)}
+                      placeholder="Emergency contact number"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Address *
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      autoComplete="street-address"
+                      value={registrationForm.address}
+                      onChange={(e) => updateRegistrationField('address', e.target.value)}
+                      placeholder="Street, city, state"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-3 border-t border-slate-100 pt-4">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Medical Information</h4>
+                  <p className="text-xs text-slate-500">Optional details to seed the patient's medical profile</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Known Allergies
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={registrationForm.allergiesText}
+                      onChange={(e) => updateRegistrationField('allergiesText', e.target.value)}
+                      placeholder="Separate multiple items with commas"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      Current Medications
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={registrationForm.medicationsText}
+                      onChange={(e) => updateRegistrationField('medicationsText', e.target.value)}
+                      placeholder="Separate multiple medicines with commas"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegisterModalOpen(false);
+                    resetRegistrationForm();
+                  }}
+                  className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-teal-800"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Patient Profile
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
