@@ -15,7 +15,7 @@ export const DEMO_IMAGES = {
   priya: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=400&auto=format&fit=crop',
   doctor: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop',
   clinicHero: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=1400&auto=format&fit=crop',
-  xrayChest: 'https://images.unsplash.com/photo-1511174511562-5f7f18b874f8?w=1000&auto=format&fit=crop',
+  xrayChest: 'https://commons.wikimedia.org/wiki/Special:FilePath/Normal_posteroanterior_%28PA%29_chest_radiograph_%28X-ray%29.jpg',
 };
 
 export const INITIAL_PATIENTS: Patient[] = [

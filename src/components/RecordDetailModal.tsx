@@ -22,6 +22,7 @@ export function RecordDetailModal({
   viewerHospitalId,
 }: RecordDetailModalProps) {
   const [previewReport, setPreviewReport] = useState<UploadedReport | null>(null);
+  const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
 
   if (!record) return null;
 
@@ -183,7 +184,10 @@ export function RecordDetailModal({
                     <button
                       type="button"
                       onClick={() =>
-                        setPreviewReport(previewReport?.id === rep.id ? null : rep)
+                        {
+                          setImagePreviewFailed(false);
+                          setPreviewReport(previewReport?.id === rep.id ? null : rep);
+                        }
                       }
                       className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-teal-800 hover:bg-emerald-50 transition-colors whitespace-nowrap shrink-0"
                     >
@@ -201,24 +205,27 @@ export function RecordDetailModal({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setPreviewReport(null)}
+                      onClick={() => {
+                        setPreviewReport(null);
+                        setImagePreviewFailed(false);
+                      }}
                       className="text-xs text-slate-300 hover:text-white"
                     >
                       Close Preview
                     </button>
                   </div>
-                  {previewReport.previewUrl ? (
+                  {previewReport.fileType === 'IMAGE' && previewReport.previewUrl && !imagePreviewFailed ? (
                     <img
                       src={previewReport.previewUrl}
                       alt={previewReport.fileName}
-                      referrerPolicy="no-referrer"
-                      className="w-full max-h-80 object-contain rounded-lg bg-black"
+                      className="mx-auto w-full max-h-[520px] object-contain rounded-lg bg-black"
+                      onError={() => setImagePreviewFailed(true)}
                     />
                   ) : (
                     <div className="bg-white text-slate-900 rounded-lg p-5 space-y-3 text-sm">
                       <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                         <span className="font-display font-bold text-teal-900">
-                          {record.hospitalName} — Verified Electronic Report
+                          {previewReport.fileType === 'IMAGE' ? 'Image preview unavailable' : `${record.hospitalName} — Electronic Report`}
                         </span>
                         <span className="font-mono text-xs text-slate-500 tabular-nums">
                           {record.visitDate}
@@ -228,6 +235,9 @@ export function RecordDetailModal({
                       <p className="text-slate-600">
                         {previewReport.summaryText || record.diagnosis}
                       </p>
+                      {previewReport.fileType === 'IMAGE' && imagePreviewFailed && (
+                        <p className="text-xs text-amber-700">The image could not be loaded. Check the report image URL or upload the image again.</p>
+                      )}
                       <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
                         Digitally signed by {record.doctorName} ({record.department})
                       </p>
