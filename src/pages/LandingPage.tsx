@@ -87,7 +87,10 @@ export function LandingPage() {
             </a>
           </nav>
 
-          <div className="shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/patient-app" className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100">
+              <Activity className="h-3.5 w-3.5" /> Patient App
+            </Link>
             <Link
               to="/login"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
@@ -199,6 +202,17 @@ export function LandingPage() {
               </p>
               <p className="text-xs text-teal-800 mt-1">10 clinical categories</p>
             </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-8">
+          <div className="flex flex-col gap-4 rounded-2xl border border-teal-100 bg-teal-50/70 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">New · Patient mobile experience</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-900">Your health records, ready on your phone.</h2>
+              <p className="mt-1 max-w-2xl text-sm text-slate-600">Open the mobile app preview to access your Health ID, medical records and privacy approvals in a smartphone-friendly experience.</p>
+            </div>
+            <Link to="/patient-app" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">Open Patient App <ArrowRight className="ml-2 h-4 w-4" /></Link>
           </div>
         </section>
 

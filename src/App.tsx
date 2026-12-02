@@ -12,6 +12,7 @@ import { LoginPage } from './pages/LoginPage';
 import { PatientPortal } from './pages/patient/PatientPortal';
 import { HospitalPortal } from './pages/hospital/HospitalPortal';
 import { AdminPortal } from './pages/admin/AdminPortal';
+import { PatientMobileApp } from './pages/patient/PatientMobileApp';
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/login/:role" element={<LoginPage />} />
           <Route path="/patient/*" element={<PatientPortal />} />
+          <Route path="/patient-app" element={<PatientMobileApp />} />
           <Route path="/hospital/*" element={<HospitalPortal />} />
           <Route path="/admin/*" element={<AdminPortal />} />
           <Route path="*" element={<Navigate to="/" replace />} />
