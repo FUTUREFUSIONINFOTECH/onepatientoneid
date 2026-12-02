@@ -79,7 +79,7 @@ export function RegisterPatientPage() {
           className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"
         >
           <img
-            src={`${import.meta.env.BASE_URL}images/medwalletlogo.png`}
+            src={`${import.meta.env.BASE_URL}images/medwalletlogo`}
             alt="MedWallet"
             className="h-12 w-44 max-w-[45vw] object-contain object-left"
             onError={(event) => {

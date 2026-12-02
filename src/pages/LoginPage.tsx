@@ -53,7 +53,7 @@ export function LoginPage() {
   };
 
   const approvedHospitals = hospitals.filter((h) => h.status === 'approved');
-  const logoSrc = `${import.meta.env.BASE_URL}images/medwalletlogo.png`;
+  const logoSrc = `${import.meta.env.BASE_URL}images/medwalletlogo`;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">

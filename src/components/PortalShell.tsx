@@ -55,7 +55,7 @@ export function PortalShell({
     return location.pathname.startsWith(to);
   };
 
-  const logoSrc = `${import.meta.env.BASE_URL}images/medwalletlogo.png`;
+  const logoSrc = `${import.meta.env.BASE_URL}images/medwalletlogo`;
 
   const SidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
