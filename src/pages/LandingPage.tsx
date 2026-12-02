@@ -52,7 +52,7 @@ export function LandingPage() {
             className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             <img
-              src={`${import.meta.env.BASE_URL}images/medwallet-logo.webp`}
+              src={`${import.meta.env.BASE_URL}images/medwalletlogo.png`}
               alt="MedWallet"
               className="h-11 w-auto max-w-[190px] object-contain"
             />
