@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Activity, ArrowLeft, Building2, ShieldCheck, UserCheck } from 'lucide-react';
+import { ArrowLeft, Building2, ShieldCheck, UserCheck } from 'lucide-react';
 import { useEHR } from '../context/EHRContext';
 import { UserRole } from '../types/ehr';
 
@@ -53,18 +53,24 @@ export function LoginPage() {
   };
 
   const approvedHospitals = hospitals.filter((h) => h.status === 'approved');
+  const logoSrc = `${import.meta.env.BASE_URL}images/medwallet-logo.webp`;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="bg-white border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between">
         <Link
           to="/"
-          className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"
+          className="flex items-center"
+          aria-label="MedWallet home"
         >
-          <span className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center">
-            <Activity className="w-4 h-4" />
-          </span>
-          <span>MedWallet</span>
+          <img
+            src={logoSrc}
+            alt="MedWallet"
+            className="h-12 w-auto max-w-[200px] object-contain object-left"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none';
+            }}
+          />
         </Link>
 
         <Link
