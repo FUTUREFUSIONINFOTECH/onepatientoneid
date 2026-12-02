@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -79,10 +78,14 @@ export function RegisterPatientPage() {
           to="/"
           className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"
         >
-          <span className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center">
-            <Activity className="w-4 h-4" />
-          </span>
-          <span>MedWallet</span>
+          <img
+            src={`${import.meta.env.BASE_URL}images/medwallet-logo.webp`}
+            alt="MedWallet"
+            className="h-12 w-44 max-w-[45vw] object-contain object-left"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none';
+            }}
+          />
         </Link>
 
         <Link
