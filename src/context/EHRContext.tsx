@@ -22,6 +22,9 @@ import {
 } from '../data/seedData';
 
 const STORAGE_KEY = 'medaxis_ehr_demo_state_v1';
+// Configure VITE_EHR_API_URL to enable shared demo sync through the API server.
+// Without it, the app continues to use browser-local storage only.
+const EHR_API_URL = (import.meta as any).env?.VITE_EHR_API_URL?.replace(/\/$/, '') || '';
 
 export interface HospitalPatientRegistration {
   id: string;
@@ -87,11 +90,6 @@ interface EHRContextValue extends PersistedState {
     hospitalId: string,
     registeredBy: string
   ) => HospitalPatientRegistration;
-  registerNewPatientAtHospital: (
-    input: RegisterPatientInput,
-    hospitalId: string,
-    registeredBy: string
-  ) => { patient: Patient; registration: HospitalPatientRegistration };
   requestConsent: (patientId: string, hospitalId: string, purpose: string) => void;
   updateConsentStatus: (consentId: string, status: ConsentStatus) => void;
   revokeHospitalAccess: (patientId: string, hospitalId: string) => void;
@@ -151,8 +149,47 @@ const EHRContext = createContext<EHRContextValue | null>(null);
 
 export function EHRProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(loadInitialState);
+  const [remoteReady, setRemoteReady] = useState(!EHR_API_URL);
+
+  // Hydrate from the shared API before publishing local changes. Existing local
+  // demo data is retained and uploaded only when the server has no snapshot yet.
+  useEffect(() => {
+    if (!EHR_API_URL) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(`${EHR_API_URL}/api/state`);
+        if (!response.ok) throw new Error(`API returned ${response.status}`);
+        const payload = await response.json();
+        if (cancelled) return;
+        if (payload?.state?.patients && payload?.state?.hospitals) {
+          setState({
+            ...defaultState(),
+            ...payload.state,
+            hospitalRegistrations: Array.isArray(payload.state.hospitalRegistrations)
+              ? payload.state.hospitalRegistrations
+              : [],
+          });
+        } else {
+          const local = loadInitialState();
+          await fetch(`${EHR_API_URL}/api/state`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: local }),
+          });
+          if (!cancelled) setState(local);
+        }
+      } catch (error) {
+        console.error('MedAxis shared API unavailable; using local demo data.', error);
+      } finally {
+        if (!cancelled) setRemoteReady(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
+    if (!remoteReady) return;
     try {
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -160,7 +197,27 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore quota errors in restricted preview browsers
     }
-  }, [state]);
+    if (EHR_API_URL) {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(async () => {
+        try {
+          const response = await fetch(`${EHR_API_URL}/api/state`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state }),
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error(`API save failed: ${response.status}`);
+        } catch (error) {
+          if (!controller.signal.aborted) console.error('MedAxis shared sync failed:', error);
+        }
+      }, 350);
+      return () => {
+        window.clearTimeout(timeout);
+        controller.abort();
+      };
+    }
+  }, [state, remoteReady]);
 
   const appendAudit = (
     prevLogs: AuditLog[],
@@ -379,87 +436,6 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
     });
 
     return registration;
-  };
-
-  // Hospital walk-in registration: create one permanent global ID and one local hospital ID.
-  // This is atomic so the hospital link is created together with the patient profile.
-  const registerNewPatientAtHospital = (
-    input: RegisterPatientInput,
-    hospitalId: string,
-    registeredBy: string
-  ): { patient: Patient; registration: HospitalPatientRegistration } => {
-    const hospital = state.hospitals.find((h) => h.id === hospitalId);
-    if (!hospital || hospital.status !== 'approved') {
-      throw new Error('This hospital is not approved for patient registration.');
-    }
-
-    const fullName = input.fullName.trim();
-    const mobile = input.mobile.trim();
-    const email = input.email.trim().toLowerCase();
-    if (!fullName || !input.dob || !mobile || !email || !input.address.trim() || !input.emergencyContact.trim()) {
-      throw new Error('Please complete all required patient details.');
-    }
-    const normalizedMobile = mobile.replace(/\D/g, '');
-    if (normalizedMobile.length < 10) throw new Error('Enter a valid mobile number.');
-    if (state.patients.some((p) => p.mobile.replace(/\D/g, '') === normalizedMobile)) {
-      throw new Error('This mobile number is already registered. Search using the mobile number and link the existing Patient ID.');
-    }
-    if (state.patients.some((p) => p.email.trim().toLowerCase() === email)) {
-      throw new Error('This email is already registered. Search using the patient mobile number or permanent ID.');
-    }
-
-    const highestExistingNumber = state.patients.reduce((highest, patient) => {
-      const match = patient.id.match(/^MED-2026-(\d+)$/);
-      return match ? Math.max(highest, Number(match[1])) : highest;
-    }, 0);
-    const patientId = `MED-2026-${String(highestExistingNumber + 1).padStart(6, '0')}`;
-    const patient: Patient = {
-      id: patientId,
-      fullName,
-      dob: input.dob,
-      gender: input.gender,
-      mobile,
-      email,
-      password: input.password?.trim() || 'patient123',
-      bloodGroup: input.bloodGroup,
-      address: input.address.trim(),
-      emergencyContact: input.emergencyContact.trim(),
-      avatarUrl: input.avatarUrl || (input.gender === 'Female' ? DEMO_IMAGES.priya : DEMO_IMAGES.arun),
-      allergies: input.allergies ?? [],
-      currentMedications: input.currentMedications ?? [],
-      upcomingAppointments: [],
-      registeredAt: new Date().toISOString(),
-    };
-
-    const registration: HospitalPatientRegistration = {
-      id: `HPR-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
-      patientId,
-      patientName: fullName,
-      hospitalPatientId: createHospitalPatientNumber(hospitalId, state.hospitalRegistrations),
-      hospitalId,
-      hospitalName: hospital.name,
-      registeredAt: new Date().toISOString(),
-      registeredBy: registeredBy.trim() || hospital.name,
-      status: 'active',
-    };
-
-    setState((prev) => ({
-      ...prev,
-      patients: [patient, ...prev.patients],
-      hospitalRegistrations: [registration, ...prev.hospitalRegistrations],
-      auditLogs: appendAudit(prev.auditLogs, {
-        patientId,
-        patientName: fullName,
-        hospitalId,
-        hospitalName: hospital.name,
-        actorName: registeredBy.trim() || hospital.name,
-        actorRole: 'hospital',
-        action: 'PATIENT_REGISTERED',
-        purpose: `New patient registered at ${hospital.name}; permanent ID ${patientId}; local hospital ID ${registration.hospitalPatientId}`,
-      }),
-    }));
-
-    return { patient, registration };
   };
 
   const requestConsent = (patientId: string, hospitalId: string, purpose: string) => {
@@ -750,7 +726,6 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
         logout,
         registerPatient,
         registerPatientAtHospital,
-        registerNewPatientAtHospital,
         requestConsent,
         updateConsentStatus,
         revokeHospitalAccess,

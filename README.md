@@ -1,62 +1,54 @@
 # MedAxis — Unified Patient Medical Record System
 
-MedAxis is a React + TypeScript + Vite demo for a unified patient health record experience, including patient, hospital and admin portals.
+This archive contains the uploaded `src/` application source, the updated identity workflow, and a small SQLite-backed API service for shared **demo** state.
 
-## Requirements
+## Patient identity rules implemented
 
-- Node.js 20.19+ (or a version supported by the Vite version in `package.json`)
-- npm
+1. Only patient self-registration (`/register`, Patient Portal / App flow) creates a permanent `MED-YYYY-XXXXXX` ID.
+2. Hospital lookup searches the existing patient registry. A hospital cannot create a permanent Patient ID.
+3. When a valid permanent ID is found, `Register Existing Patient at This Hospital` creates a hospital-local ID (`HPR-<HOSPITAL>-XXXXXX`) and links it to the unchanged permanent ID.
+4. A patient can have one local registration per hospital. Re-registering at the same hospital returns the existing link.
+5. Medical records continue to reference the permanent `patientId`, not the hospital-local ID.
+6. A missing permanent ID displays instructions to register through the Patient Portal first; it does not create a new patient at the hospital.
 
-## Run locally
+## Run the frontend
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+On Windows PowerShell, copy the env file with:
 
-## Patient mobile app
-
-Open `http://localhost:3000/patient-app` after starting the dev server.
-
-The patient app is a mobile-first, smartphone-framed web experience that follows the supplied reference design:
-
-- Home dashboard and patient Health ID summary
-- Recent medical records and record detail view
-- Upcoming appointments
-- Digital Health ID card
-- Hospital consent requests with approve, decline and revoke actions
-- Notifications and patient profile
-- Bottom navigation: Home, Records, Health ID, Privacy and Profile
-
-The app uses the existing `EHRProvider` and local demo state, so patient details, records and consent changes are shared with the existing patient portal in the same browser. Demo data is stored in browser `localStorage`.
-
-### Demo patient access
-
-- Email: `patient@demo.com`
-- Password: `patient123`
-
-The patient app is a responsive web app, not a compiled native Android APK or iOS app.
-
-## Other portals
-
-- `/` — landing page
-- `/login` — sign-in
-- `/register` — patient registration
-- `/patient` — patient web portal
-- `/hospital` — hospital portal
-- `/admin` — admin portal
-
-## Build
-
-```bash
-npm run build
-npm run preview
+```powershell
+Copy-Item .env.example .env
 ```
 
-The Vite base path is configured for GitHub Pages at `/onepatientoneid/` in `vite.config.ts`. Update that value if deploying under a different repository path or custom domain.
+## Run the shared demo API
 
-## Demo data and security
+In another terminal:
 
-This repository currently demonstrates workflows using browser-local demo data. It is not a production medical-record system. Do not enter real patient information. A production deployment requires a secure backend, verified authentication, authorization, encryption, audit logging, secure file storage and applicable healthcare/privacy compliance controls.
+```bash
+npm run api
+```
+
+The API listens on `http://localhost:4000` and stores the shared demo snapshot in `server/medaxis-demo.sqlite`.
+
+The frontend reads `VITE_EHR_API_URL` from `.env`. Restart Vite after changing `.env`.
+
+Health check: `http://localhost:4000/api/health`
+
+## Important limitations — read before deployment
+
+- The uploaded archive contained only the `src/` directory, not the original root project files, lockfile, deployment configuration, or an existing backend. A minimal Vite project shell and demo API have therefore been added around the supplied source.
+- The SQLite API stores one whole-app JSON snapshot. It demonstrates shared data across browsers/devices that point to the same API, but concurrent writes can overwrite one another. It is not a production multi-tenant EHR database.
+- The current demo login is not production authentication. The API does not implement user-level authorization, tenant isolation, encryption-at-rest, field-level permissions, consent enforcement at the API boundary, immutable audit storage, backups, or regulatory compliance.
+- **Do not put real patient/medical data on this demo API or expose it publicly.** Before real use, replace the snapshot endpoint with authenticated, role-based, hospital-scoped APIs and a properly secured PostgreSQL database; enforce consent and emergency access on the server, encrypt sensitive data, and add audit/backup controls.
+- If `VITE_EHR_API_URL` is empty or the API is unavailable, the app falls back to browser LocalStorage. That fallback is local to one browser profile and does not synchronize between hospitals.
+
+## Main changed files
+
+- `src/context/EHRContext.tsx` — permanent ID is issued only by patient registration; hospital registration links an existing patient and creates only a local Hospital Patient ID; optional API snapshot hydration/sync.
+- `src/pages/hospital/HospitalPortal.tsx` — a missing ID explains that the patient must first register in the Patient Portal; it never creates a permanent ID.
+- `server/index.cjs` — SQLite-backed shared demo API.
