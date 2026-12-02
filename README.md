@@ -1,4 +1,4 @@
-# MedAxis — Unified Patient Medical Record System
+# MedWallet — Unified Patient Medical Record System
 
 This archive contains the uploaded `src/` application source, the updated identity workflow, and a small SQLite-backed API service for shared **demo** state.
 
@@ -33,7 +33,7 @@ In another terminal:
 npm run api
 ```
 
-The API listens on `http://localhost:4000` and stores the shared demo snapshot in `server/medaxis-demo.sqlite`.
+The API listens on `http://localhost:4000` and stores the shared demo snapshot in `server/MedWallet-demo.sqlite`.
 
 The frontend reads `VITE_EHR_API_URL` from `.env`. Restart Vite after changing `.env`.
 

@@ -82,7 +82,7 @@ export function RegisterPatientPage() {
           <span className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center">
             <Activity className="w-4 h-4" />
           </span>
-          <span>MedAxis</span>
+          <span>MedWallet</span>
         </Link>
 
         <Link
@@ -109,7 +109,7 @@ export function RegisterPatientPage() {
                 Unified Patient Registration
               </h1>
               <p className="text-sm text-slate-600 mt-1">
-                Create one permanent Patient ID usable across every hospital in the MedAxis
+                Create one permanent Patient ID usable across every hospital in the MedWallet
                 network.
               </p>
             </div>

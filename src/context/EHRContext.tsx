@@ -21,7 +21,7 @@ import {
   INITIAL_RECORDS,
 } from '../data/seedData';
 
-const STORAGE_KEY = 'medaxis_ehr_demo_state_v1';
+const STORAGE_KEY = 'MedWallet_ehr_demo_state_v1';
 // Configure VITE_EHR_API_URL to enable shared demo sync through the API server.
 // Without it, the app continues to use browser-local storage only.
 const EHR_API_URL = (import.meta as any).env?.VITE_EHR_API_URL?.replace(/\/$/, '') || '';
@@ -180,7 +180,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
           if (!cancelled) setState(local);
         }
       } catch (error) {
-        console.error('MedAxis shared API unavailable; using local demo data.', error);
+        console.error('MedWallet shared API unavailable; using local demo data.', error);
       } finally {
         if (!cancelled) setRemoteReady(true);
       }
@@ -209,7 +209,7 @@ export function EHRProvider({ children }: { children: React.ReactNode }) {
           });
           if (!response.ok) throw new Error(`API save failed: ${response.status}`);
         } catch (error) {
-          if (!controller.signal.aborted) console.error('MedAxis shared sync failed:', error);
+          if (!controller.signal.aborted) console.error('MedWallet shared sync failed:', error);
         }
       }, 350);
       return () => {

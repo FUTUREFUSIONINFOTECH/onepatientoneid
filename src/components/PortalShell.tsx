@@ -64,7 +64,7 @@ export function PortalShell({
             <Activity className="w-4 h-4" />
           </div>
           <span className="font-display font-bold text-lg tracking-tight text-slate-900 whitespace-nowrap">
-            MedAxis
+            MedWallet
           </span>
         </Link>
         <div className="mt-3 pt-3 border-t border-slate-100">
@@ -184,7 +184,7 @@ export function PortalShell({
             </button>
             <div className="min-w-0">
               <p className="text-xs text-slate-500 truncate">
-                MedAxis Network <span aria-hidden="true">·</span> {portalTitle}
+                MedWallet Network <span aria-hidden="true">·</span> {portalTitle}
               </p>
               <h1 className="text-sm sm:text-base font-display font-semibold text-slate-900 truncate">
                 {breadcrumb}

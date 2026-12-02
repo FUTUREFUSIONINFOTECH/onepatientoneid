@@ -30,7 +30,7 @@ export function PatientMobileApp() {
     if (!pendingAutoLogin) return;
     const result = login('patient', pendingAutoLogin.email, pendingAutoLogin.password);
     if (result.ok) {
-      setAuthNotice('Registration successful. Your MedAxis Health ID is ready.');
+      setAuthNotice('Registration successful. Your MedWallet Health ID is ready.');
       setAuthMode('welcome');
       setPendingAutoLogin(null);
     }
@@ -45,7 +45,7 @@ export function PatientMobileApp() {
       <section className="w-full max-w-sm overflow-hidden rounded-[2rem] border-[7px] border-slate-900 bg-white shadow-2xl">
         <div className="bg-gradient-to-br from-teal-800 to-teal-600 px-7 pb-7 pt-8 text-center text-white">
           <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-white/15"><Activity size={30}/></div>
-          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-teal-100">MedAxis Patient App</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-teal-100">MedWallet Patient App</p>
           <h1 className="mt-2 text-2xl font-extrabold">Your health, in one place.</h1>
           <p className="mt-2 text-xs leading-5 text-teal-100">Create your patient profile once and use your unique Health ID at every connected hospital.</p>
         </div>
@@ -103,7 +103,7 @@ export function PatientMobileApp() {
               <button type="submit" className="w-full rounded-xl bg-teal-700 px-4 py-3.5 text-sm font-bold text-white hover:bg-teal-800">Sign in securely</button>
             </form>
           </>}
-          <a href={import.meta.env.BASE_URL} className="mt-5 block text-center text-xs text-slate-400">Back to MedAxis website</a>
+          <a href={import.meta.env.BASE_URL} className="mt-5 block text-center text-xs text-slate-400">Back to MedWallet website</a>
         </div>
       </section>
     </main>
@@ -121,7 +121,7 @@ export function PatientMobileApp() {
     <div className="min-h-screen bg-[#edf3f4] text-slate-900 md:py-8">
     <div className="relative mx-auto flex h-[800px] max-h-[90vh] min-h-[650px] w-full max-w-[350px] flex-col overflow-hidden rounded-[2rem] border-[7px] border-slate-900 bg-[#f8fbfb] shadow-2xl">
         <div className="flex items-center justify-between bg-white px-5 pb-3 pt-4">
-          <div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-700 text-white"><Activity size={19}/></span><div><p className="text-sm font-extrabold tracking-tight">MedAxis</p><p className="text-[10px] text-slate-400">PATIENT MOBILE APP</p></div></div>
+          <div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-700 text-white"><Activity size={19}/></span><div><p className="text-sm font-extrabold tracking-tight">MedWallet</p><p className="text-[10px] text-slate-400">PATIENT MOBILE APP</p></div></div>
           <button onClick={() => setShowNotifications(v => !v)} className="relative grid h-10 w-10 place-items-center rounded-full bg-slate-50 text-slate-600" aria-label="Notifications"><Bell size={19}/>{pending.length > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white"/>}</button>
         </div>
         {showNotifications && <div className="mx-4 mt-2 rounded-2xl border border-teal-100 bg-teal-50 p-4"><div className="flex items-center justify-between"><p className="text-sm font-bold">Notifications</p><button onClick={() => setShowNotifications(false)}><X size={16}/></button></div><p className="mt-2 text-xs text-slate-600">{pending.length ? `${pending.length} hospital consent request(s) need your attention.` : 'You are all caught up. No pending notifications.'}</p>{pending.map(c => <p key={c.id} className="mt-2 text-xs font-medium text-teal-800">{c.hospitalName} · Consent requested</p>)}</div>}
@@ -156,6 +156,6 @@ function Field({label,children}:{label:string;children:React.ReactNode}) {
 function Stat({label,value,icon}:{label:string;value:number;icon:React.ReactNode}){return <div className="rounded-2xl border border-slate-100 bg-white p-3"><span className="text-teal-700">{icon}</span><p className="mt-2 text-xl font-extrabold">{value}</p><p className="text-[10px] text-slate-500">{label}</p></div>}
 function SectionTitle({title,action,onAction}:{title:string;action?:string;onAction?:()=>void}){return <div className="mt-7 flex items-center justify-between"><h2 className="text-sm font-extrabold">{title}</h2>{action&&<button onClick={onAction} className="text-[11px] font-bold text-teal-700">{action}</button>}</div>}
 function QuickAction({icon,title,subtitle,onClick}:{icon:React.ReactNode;title:string;subtitle:string;onClick:()=>void}){return <button onClick={onClick} className="rounded-2xl border border-slate-100 bg-white p-4 text-left"><span className="text-teal-700">{icon}</span><p className="mt-3 text-xs font-bold">{title}</p><p className="mt-1 text-[10px] text-slate-500">{subtitle}</p></button>}
-function PageHeading({title,subtitle}:{title:string;subtitle:string}){return <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-teal-700">MEDAXIS PATIENT APP</p><h1 className="mt-2 text-2xl font-extrabold">{title}</h1><p className="mt-1 text-xs text-slate-500">{subtitle}</p></div>}
+function PageHeading({title,subtitle}:{title:string;subtitle:string}){return <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-teal-700">MedWallet PATIENT APP</p><h1 className="mt-2 text-2xl font-extrabold">{title}</h1><p className="mt-1 text-xs text-slate-500">{subtitle}</p></div>}
 function Empty({text}:{text:string}){return <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-400">{text}</div>}
 function RecordRow({record,onClick}:{record:MedicalRecord;onClick:()=>void}){return <button onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-left"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700"><FileText size={18}/></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{record.title}</span><span className="mt-1 block truncate text-[10px] text-slate-500">{record.category} · {record.hospitalName}</span><span className="mt-1 block text-[10px] text-slate-400">{record.visitDate}</span></span><ChevronRight size={16} className="shrink-0 text-slate-400"/></button>}

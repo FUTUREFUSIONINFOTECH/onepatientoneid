@@ -202,7 +202,7 @@ export function PatientPortal() {
 
 
 /**
- * Independent patient onboarding. The patient gets one global MedAxis ID;
+ * Independent patient onboarding. The patient gets one global MedWallet ID;
  * hospitals only use that ID to attach visit records to the same profile.
  */
 function PatientEntryScreen() {
@@ -305,7 +305,7 @@ function PatientEntryScreen() {
               <ShieldCheck className="h-6 w-6" />
             </div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-100">
-              MedAxis · Unified Health ID
+              MedWallet · Unified Health ID
             </p>
             <h1 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-4xl">
               Your health records. One identity.
@@ -318,7 +318,7 @@ function PatientEntryScreen() {
           <div className="relative mt-10 space-y-4">
             {[
               'One-time patient registration',
-              'Permanent unique MedAxis ID',
+              'Permanent unique MedWallet ID',
               'Same ID at every hospital',
               'You control hospital record access',
             ].map((item, index) => (
@@ -346,7 +346,7 @@ function PatientEntryScreen() {
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 {createdPatient
-                  ? 'Your permanent MedAxis Patient ID has been generated.'
+                  ? 'Your permanent MedWallet Patient ID has been generated.'
                   : mode === 'register'
                     ? 'Register independently — no hospital selection is required.'
                     : 'Sign in using your registered email and password.'}
@@ -385,7 +385,7 @@ function PatientEntryScreen() {
                   <Check className="h-5 w-5" /> Patient registered successfully
                 </div>
                 <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-500">
-                  Your permanent MedAxis Patient ID
+                  Your permanent MedWallet Patient ID
                 </p>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                   <span className="font-mono text-2xl font-bold tracking-wide text-teal-900">
@@ -465,7 +465,7 @@ function PatientEntryScreen() {
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
-                Your MedAxis ID is generated once after registration. Hospitals will use this same ID
+                Your MedWallet ID is generated once after registration. Hospitals will use this same ID
                 to add visit records to your profile.
               </div>
               <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">
@@ -486,7 +486,7 @@ function PatientEntryScreen() {
                 Sign in to Patient Portal
               </button>
               <p className="text-center text-xs text-slate-500">
-                New to MedAxis?{' '}
+                New to MedWallet?{' '}
                 <button type="button" onClick={() => { setMode('register'); setError(''); }} className="font-semibold text-teal-800 hover:underline">
                   Create a patient account
                 </button>
@@ -494,7 +494,7 @@ function PatientEntryScreen() {
             </form>
           )}
           <p className="mt-7 text-center text-[11px] leading-5 text-slate-400">
-            By continuing, you agree to use your MedAxis Patient ID responsibly and share medical
+            By continuing, you agree to use your MedWallet Patient ID responsibly and share medical
             records with hospitals only through the platform's consent process.
           </p>
         </main>
@@ -1396,7 +1396,7 @@ function PatientConsentManager({
                   </td>
                   <td className="py-3 px-4">
                     <p className="font-medium text-slate-900">
-                      {log.hospitalName || 'MedAxis Platform'}
+                      {log.hospitalName || 'MedWallet Platform'}
                     </p>
                     <p className="text-xs text-slate-500">{log.actorName}</p>
                   </td>

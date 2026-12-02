@@ -106,7 +106,7 @@ export function DigitalHealthCard({ patient, compact = false }: DigitalHealthCar
               <div>
                 <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>MedAxis Unified Health ID</span>
+                  <span>MedWallet Unified Health ID</span>
                 </div>
                 <p className="font-mono text-lg sm:text-xl font-semibold tracking-wide text-white mt-1 tabular-nums">
                   {patient.id}

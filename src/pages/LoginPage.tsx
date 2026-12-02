@@ -64,7 +64,7 @@ export function LoginPage() {
           <span className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center">
             <Activity className="w-4 h-4" />
           </span>
-          <span>MedAxis</span>
+          <span>MedWallet</span>
         </Link>
 
         <Link

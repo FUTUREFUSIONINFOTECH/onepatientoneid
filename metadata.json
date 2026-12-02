@@ -1,5 +1,5 @@
 {
-  "name": "MedAxis — Unified Patient Medical Record System",
+  "name": "MedWallet — Unified Patient Medical Record System",
   "description": "Centralized Electronic Health Record platform where every patient has one permanent unique Patient ID across all hospitals with consent-governed access.",
   "requestFramePermissions": [],
   "majorCapabilities": [

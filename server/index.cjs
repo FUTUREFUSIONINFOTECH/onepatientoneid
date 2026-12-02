@@ -5,7 +5,7 @@ const path = require('path');
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
-const DB_PATH = process.env.EHR_DB_PATH || path.join(__dirname, 'medaxis-demo.sqlite');
+const DB_PATH = process.env.EHR_DB_PATH || path.join(__dirname, 'MedWallet-demo.sqlite');
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.exec(`
@@ -26,7 +26,7 @@ app.use(cors({
 app.use(express.json({ limit: '15mb' }));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'MedAxis demo API', storage: 'SQLite' });
+  res.json({ ok: true, service: 'MedWallet demo API', storage: 'SQLite' });
 });
 
 app.get('/api/state', (_req, res) => {
@@ -43,7 +43,7 @@ app.put('/api/state', (req, res) => {
   const state = req.body && req.body.state;
   if (!state || !Array.isArray(state.patients) || !Array.isArray(state.hospitals) ||
       !Array.isArray(state.records) || !Array.isArray(state.hospitalRegistrations)) {
-    return res.status(400).json({ error: 'Invalid MedAxis state payload' });
+    return res.status(400).json({ error: 'Invalid MedWallet state payload' });
   }
   // Enforce the identity invariant at the API boundary: every hospital link
   // must point to an existing permanent patient and approved/known hospital.
@@ -69,6 +69,6 @@ app.put('/api/state', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`MedAxis demo API listening on http://localhost:${PORT}`);
+  console.log(`MedWallet demo API listening on http://localhost:${PORT}`);
   console.log(`SQLite database: ${DB_PATH}`);
 });

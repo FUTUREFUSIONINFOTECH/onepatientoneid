@@ -54,7 +54,7 @@ export function LandingPage() {
             <span className="w-7 h-7 rounded-md bg-teal-700 text-white flex items-center justify-center">
               <Activity className="w-4 h-4" />
             </span>
-            <span>MedAxis</span>
+            <span>MedWallet</span>
           </Link>
 
           <nav
@@ -164,7 +164,7 @@ export function LandingPage() {
                   <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-emerald-50 to-teal-100">
                     <Building2 className="w-12 h-12 text-teal-700 mb-3" />
                     <p className="font-display font-semibold text-teal-900">
-                      MedAxis Connected Hospital Network
+                      MedWallet Connected Hospital Network
                     </p>
                   </div>
                 )}
@@ -534,7 +534,7 @@ export function LandingPage() {
         <div className="max-w-[1240px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <FileCheck2 className="w-4 h-4 text-teal-700" />
-            <span>MedAxis Unified Patient Medical Record Platform · Client Presentation Demo</span>
+            <span>MedWallet Unified Patient Medical Record Platform · Client Presentation Demo</span>
           </div>
           <span>Fictional demonstration dataset only · No real patient health data</span>
         </div>
