@@ -52,57 +52,24 @@ export function PatientPortal() {
     return null;
   }, [session, patients]);
 
-  // Guard screen when not signed in as a patient
-  if (!activePatient) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-7 text-center space-y-4">
-          <ShieldAlert className="w-10 h-10 text-teal-700 mx-auto" />
-          <h1 className="font-display text-xl font-bold text-slate-900">
-            Patient Authentication Required
-          </h1>
-          <p className="text-sm text-slate-600">
-            Sign in with a patient account or launch the demo as Arun Kumar (
-            <span className="font-mono text-xs">MED-2026-000001</span>).
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => login('patient', 'patient@demo.com', 'patient123')}
-              className="flex-1 px-4 py-2.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
-            >
-              Demo Login (Arun Kumar)
-            </button>
-            <Link
-              to="/login/patient"
-              className="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Go to Login Page
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const patientRecords = useMemo(
     () =>
       records
-        .filter((r) => r.patientId === activePatient.id)
+        .filter((r) => r.patientId === activePatient?.id)
         .sort((a, b) => b.visitDate.localeCompare(a.visitDate)),
-    [records, activePatient.id]
+    [records, activePatient?.id]
   );
 
   const patientConsents = useMemo(
-    () => consents.filter((c) => c.patientId === activePatient.id),
-    [consents, activePatient.id]
+    () => consents.filter((c) => c.patientId === activePatient?.id),
+    [consents, activePatient?.id]
   );
 
   const pendingConsents = patientConsents.filter((c) => c.status === 'pending');
 
   const patientLogs = useMemo(
-    () => auditLogs.filter((l) => l.patientId === activePatient.id),
-    [auditLogs, activePatient.id]
+    () => auditLogs.filter((l) => l.patientId === activePatient?.id),
+    [auditLogs, activePatient?.id]
   );
 
   const navItems: NavItem[] = [
@@ -132,6 +99,9 @@ export function PatientPortal() {
       r.category === 'X-Ray Reports' ||
       r.category === 'MRI / CT Scan Reports'
   ).length;
+
+  // Keep the authentication guard after hooks so signing in never changes hook order.
+  if (!activePatient) return <PatientEntryScreen />;
 
   return (
     <PortalShell
@@ -225,6 +195,309 @@ export function PatientPortal() {
         onClose={() => setSelectedRecord(null)}
       />
     </PortalShell>
+  );
+}
+
+
+/**
+ * Independent patient onboarding. The patient gets one global MedAxis ID;
+ * hospitals only use that ID to attach visit records to the same profile.
+ */
+function PatientEntryScreen() {
+  const { registerPatient, login } = useEHR();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<'register' | 'login'>('register');
+  const [error, setError] = useState('');
+  const [createdPatient, setCreatedPatient] = useState<Patient | null>(null);
+  const [form, setForm] = useState({
+    fullName: '',
+    dob: '',
+    gender: 'Male' as 'Male' | 'Female' | 'Other',
+    mobile: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    bloodGroup: 'Unknown',
+    address: '',
+    emergencyContact: '',
+  });
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+
+  const update = (key: keyof typeof form, value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
+
+  const handleRegister = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError('');
+
+    if (form.password.length < 6) {
+      setError('Password must contain at least 6 characters.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Password and confirm password do not match.');
+      return;
+    }
+    if (!/^[0-9+()\\s-]{10,16}$/.test(form.mobile.trim())) {
+      setError('Please enter a valid mobile number.');
+      return;
+    }
+
+    try {
+      const patient = registerPatient({
+        fullName: form.fullName,
+        dob: form.dob,
+        gender: form.gender,
+        mobile: form.mobile,
+        email: form.email,
+        password: form.password,
+        bloodGroup: form.bloodGroup as Patient['bloodGroup'],
+        address: form.address,
+        emergencyContact: form.emergencyContact,
+      });
+      setCreatedPatient(patient);
+      setLoginForm({ email: patient.email, password: form.password });
+    } catch (registrationError) {
+      setError(
+        registrationError instanceof Error
+          ? registrationError.message
+          : 'Unable to complete registration. Please try again.'
+      );
+    }
+  };
+
+  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError('');
+    const result = login('patient', loginForm.email, loginForm.password);
+    if (!result.ok) {
+      setError(result.error || 'Unable to sign in. Check your email and password.');
+      return;
+    }
+    navigate('/patient');
+  };
+
+  const continueToPortal = () => {
+    if (!createdPatient) return;
+    const result = login('patient', createdPatient.email, loginForm.password);
+    if (!result.ok) {
+      setMode('login');
+      setError(result.error || 'Registration completed. Please sign in.');
+      return;
+    }
+    navigate('/patient');
+  };
+
+  const fieldClass =
+    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100';
+  const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700';
+
+  return (
+    <div className="min-h-screen bg-[#f3f8f7] px-4 py-8 sm:py-12">
+      <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[0.85fr_1.15fr]">
+        <aside className="relative flex flex-col justify-between overflow-hidden bg-[#0f766e] p-7 text-white sm:p-9">
+          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full border-[30px] border-white/10" />
+          <div className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full border-[35px] border-white/10" />
+          <div className="relative">
+            <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-100">
+              MedAxis · Unified Health ID
+            </p>
+            <h1 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-4xl">
+              Your health records. One identity.
+            </h1>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-teal-50">
+              Register once and receive a permanent Patient ID. Use the same ID at every
+              participating hospital and keep your medical history connected.
+            </p>
+          </div>
+          <div className="relative mt-10 space-y-4">
+            {[
+              'One-time patient registration',
+              'Permanent unique MedAxis ID',
+              'Same ID at every hospital',
+              'You control hospital record access',
+            ].map((item, index) => (
+              <div key={item} className="flex items-center gap-3 text-sm text-white">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold">
+                  {index + 1}
+                </span>
+                {item}
+              </div>
+            ))}
+          </div>
+          <p className="relative mt-10 text-[11px] text-teal-100">
+            Demo mode stores registration data in this browser only.
+          </p>
+        </aside>
+
+        <main className="p-5 sm:p-8 lg:p-10">
+          <div className="mb-7 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                Patient account
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold text-slate-900">
+                {createdPatient ? 'Registration successful' : mode === 'register' ? 'Create your account' : 'Welcome back'}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                {createdPatient
+                  ? 'Your permanent MedAxis Patient ID has been generated.'
+                  : mode === 'register'
+                    ? 'Register independently — no hospital selection is required.'
+                    : 'Sign in using your registered email and password.'}
+              </p>
+            </div>
+            {!createdPatient && (
+              <div className="flex rounded-xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => { setMode('register'); setError(''); }}
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${mode === 'register' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'}`}
+                >
+                  Register
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setError(''); }}
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${mode === 'login' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'}`}
+                >
+                  Sign in
+                </button>
+              </div>
+            )}
+          </div>
+
+          {error && (
+            <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {error}
+            </div>
+          )}
+
+          {createdPatient ? (
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                  <Check className="h-5 w-5" /> Patient registered successfully
+                </div>
+                <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-500">
+                  Your permanent MedAxis Patient ID
+                </p>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-mono text-2xl font-bold tracking-wide text-teal-900">
+                    {createdPatient.id}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText(createdPatient.id)}
+                    className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-emerald-100"
+                  >
+                    Copy ID
+                  </button>
+                </div>
+                <p className="mt-3 text-xs leading-5 text-emerald-900">
+                  Save this ID and show it whenever you visit a participating hospital. Do not
+                  register again at another hospital.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold text-slate-900">{createdPatient.fullName}</p>
+                <p className="mt-1 text-xs text-slate-500">{createdPatient.email} · {createdPatient.mobile}</p>
+              </div>
+              <button
+                type="button"
+                onClick={continueToPortal}
+                className="w-full rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800"
+              >
+                Continue to My Patient Portal
+              </button>
+            </div>
+          ) : mode === 'register' ? (
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className={labelClass}>Full name *</label>
+                  <input required value={form.fullName} onChange={(e) => update('fullName', e.target.value)} className={fieldClass} placeholder="Enter your full name" autoComplete="name" />
+                </div>
+                <div>
+                  <label className={labelClass}>Date of birth *</label>
+                  <input required type="date" value={form.dob} onChange={(e) => update('dob', e.target.value)} className={fieldClass} max={new Date().toISOString().slice(0, 10)} />
+                </div>
+                <div>
+                  <label className={labelClass}>Gender *</label>
+                  <select required value={form.gender} onChange={(e) => update('gender', e.target.value)} className={fieldClass}>
+                    <option>Male</option><option>Female</option><option>Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Mobile number *</label>
+                  <input required type="tel" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} className={fieldClass} placeholder="10-digit mobile number" autoComplete="tel" />
+                </div>
+                <div>
+                  <label className={labelClass}>Email address *</label>
+                  <input required type="email" value={form.email} onChange={(e) => update('email', e.target.value)} className={fieldClass} placeholder="you@example.com" autoComplete="email" />
+                </div>
+                <div>
+                  <label className={labelClass}>Blood group</label>
+                  <select value={form.bloodGroup} onChange={(e) => update('bloodGroup', e.target.value)} className={fieldClass}>
+                    {['Unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((group) => <option key={group}>{group}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Emergency contact</label>
+                  <input type="tel" value={form.emergencyContact} onChange={(e) => update('emergencyContact', e.target.value)} className={fieldClass} placeholder="Emergency phone number" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelClass}>Address</label>
+                  <textarea rows={2} value={form.address} onChange={(e) => update('address', e.target.value)} className={fieldClass} placeholder="Your residential address" />
+                </div>
+                <div>
+                  <label className={labelClass}>Create password *</label>
+                  <input required minLength={6} type="password" value={form.password} onChange={(e) => update('password', e.target.value)} className={fieldClass} autoComplete="new-password" placeholder="At least 6 characters" />
+                </div>
+                <div>
+                  <label className={labelClass}>Confirm password *</label>
+                  <input required minLength={6} type="password" value={form.confirmPassword} onChange={(e) => update('confirmPassword', e.target.value)} className={fieldClass} autoComplete="new-password" placeholder="Re-enter password" />
+                </div>
+              </div>
+              <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
+                Your MedAxis ID is generated once after registration. Hospitals will use this same ID
+                to add visit records to your profile.
+              </div>
+              <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">
+                <UserPlus className="h-4 w-4" /> Create Patient Account
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className={labelClass}>Email address</label>
+                <input required type="email" value={loginForm.email} onChange={(e) => setLoginForm((v) => ({ ...v, email: e.target.value }))} className={fieldClass} autoComplete="email" placeholder="Registered email address" />
+              </div>
+              <div>
+                <label className={labelClass}>Password</label>
+                <input required type="password" value={loginForm.password} onChange={(e) => setLoginForm((v) => ({ ...v, password: e.target.value }))} className={fieldClass} autoComplete="current-password" placeholder="Your password" />
+              </div>
+              <button type="submit" className="w-full rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">
+                Sign in to Patient Portal
+              </button>
+              <p className="text-center text-xs text-slate-500">
+                New to MedAxis?{' '}
+                <button type="button" onClick={() => { setMode('register'); setError(''); }} className="font-semibold text-teal-800 hover:underline">
+                  Create a patient account
+                </button>
+              </p>
+            </form>
+          )}
+          <p className="mt-7 text-center text-[11px] leading-5 text-slate-400">
+            By continuing, you agree to use your MedAxis Patient ID responsibly and share medical
+            records with hospitals only through the platform's consent process.
+          </p>
+        </main>
+      </div>
+    </div>
   );
 }
 
