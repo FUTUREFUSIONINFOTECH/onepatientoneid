@@ -911,12 +911,30 @@ function ManageDoctorsView({
             key={doc.id}
             className="bg-white rounded-xl border border-slate-200 p-5 flex items-start gap-4"
           >
-            <img
-              src={doc.avatarUrl}
-              alt={doc.name}
-              referrerPolicy="no-referrer"
-              className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
-            />
+            <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-teal-100 bg-teal-50 shrink-0">
+              <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-teal-800">
+                {doc.name
+                  .replace(/^Dr\\.\\s*/i, '')
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join('')}
+              </div>
+
+              {doc.avatarUrl && (
+                <img
+                  src={doc.avatarUrl}
+                  alt={doc.name}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
             <div className="min-w-0">
               <p className="font-mono text-[11px] text-teal-800 font-semibold">
                 {doc.registrationCode}
