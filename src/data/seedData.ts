@@ -7,18 +7,15 @@ import {
   Patient,
 } from '../types/ehr';
 
-import arunAvatar from '../assets/images/patient_arun_avatar_1795413719967.jpg';
-import priyaAvatar from '../assets/images/patient_priya_avatar_1795413719559.jpg';
-import doctorAvatar from '../assets/images/doctor_clinical_avatar_1795413719060.jpg';
-import clinicHeroImage from '../assets/images/hero_medical_facility_1795413719392.jpg';
-import xrayChestImage from '../assets/images/xray_chest_demo_1795413720288.jpg';
 
+// Remote demo images avoid build failures when optional local JPG assets are absent.
+// For offline/production use, place the original JPGs in public/images and replace these URLs.
 export const DEMO_IMAGES = {
-  arun: arunAvatar,
-  priya: priyaAvatar,
-  doctor: doctorAvatar,
-  clinicHero: clinicHeroImage,
-  xrayChest: xrayChestImage,
+  arun: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop',
+  priya: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=400&auto=format&fit=crop',
+  doctor: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop',
+  clinicHero: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=1400&auto=format&fit=crop',
+  xrayChest: 'https://images.unsplash.com/photo-1511174511562-5f7f18b874f8?w=1000&auto=format&fit=crop',
 };
 
 export const INITIAL_PATIENTS: Patient[] = [

@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Upload,
   User,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { useEHR } from '../../context/EHRContext';
@@ -25,6 +26,7 @@ import { RecordDetailModal } from '../../components/RecordDetailModal';
 import { DEMO_IMAGES } from '../../data/seedData';
 import {
   MedicalRecord,
+  Patient,
   RECORD_CATEGORIES,
   RecordCategory,
   UploadedReport,
@@ -238,7 +240,7 @@ function PatientEntryScreen() {
       setError('Password and confirm password do not match.');
       return;
     }
-    if (!/^[0-9+()\\s-]{10,16}$/.test(form.mobile.trim())) {
+    if (!/^[0-9+()\s-]{10,16}$/.test(form.mobile.trim())) {
       setError('Please enter a valid mobile number.');
       return;
     }
