@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -52,7 +52,7 @@ export function LandingPage() {
             className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             <img
-              src={`${import.meta.env.BASE_URL}images/medwalletlogo`}
+              src={`${import.meta.env.BASE_URL}images/medwallet-logo.png`}
               alt="MedWallet"
               className="h-11 w-auto max-w-[190px] object-contain"
             />
@@ -109,7 +109,7 @@ export function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-7 flex flex-col justify-center py-2">
               <p className="text-xs font-semibold text-teal-800 tracking-wide">
-                Unified Healthcare Record Network <span aria-hidden="true">·</span> Interactive Demo
+                Unified Healthcare Record Network <span aria-hidden="true">Â·</span> Interactive Demo
               </p>
 
               <h1
@@ -144,9 +144,9 @@ export function LandingPage() {
 
               <div className="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
                 <span>Consent-Gated Record Sharing</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">Â·</span>
                 <span>10 Clinical Record Categories</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">Â·</span>
                 <span>Immutable Cross-Hospital Audit Trail</span>
               </div>
             </div>
@@ -209,7 +209,7 @@ export function LandingPage() {
         <section className="mx-auto max-w-[1240px] px-4 pb-12 sm:px-8">
           <div className="flex flex-col gap-4 rounded-2xl border border-teal-100 bg-teal-50/70 p-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">New · Patient mobile experience</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-800">New Â· Patient mobile experience</p>
               <h2 className="mt-1 text-xl font-bold text-slate-900">Your health records, ready on your phone.</h2>
               <p className="mt-1 max-w-2xl text-sm text-slate-600">Open the mobile app preview to access your Health ID, medical records and privacy approvals in a smartphone-friendly experience.</p>
             </div>
@@ -246,7 +246,7 @@ export function LandingPage() {
                   </p>
                   <div className="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1 font-mono">
                     <p>Email: patient@demo.com</p>
-                    <p>Pass: patient123 · ID: MED-2026-000001</p>
+                    <p>Pass: patient123 Â· ID: MED-2026-000001</p>
                   </div>
                 </div>
 
@@ -391,11 +391,11 @@ export function LandingPage() {
                 },
                 {
                   step: '03. Patient Consent Approval',
-                  desc: 'Switch to Arun Kumar’s Patient Portal, open Consent & Privacy, and approve ABC Multispeciality Hospital.',
+                  desc: 'Switch to Arun Kumarâ€™s Patient Portal, open Consent & Privacy, and approve ABC Multispeciality Hospital.',
                 },
                 {
                   step: '04. Add & Aggregate Timeline',
-                  desc: 'ABC Hospital views City Care’s history read-only, adds a new consultation & Rx, and Arun immediately sees both hospitals in one timeline.',
+                  desc: 'ABC Hospital views City Careâ€™s history read-only, adds a new consultation & Rx, and Arun immediately sees both hospitals in one timeline.',
                 },
               ].map((item) => (
                 <div key={item.step} className="p-5 rounded-xl border border-slate-200 bg-white">
@@ -535,11 +535,12 @@ export function LandingPage() {
         <div className="max-w-[1240px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <FileCheck2 className="w-4 h-4 text-teal-700" />
-            <span>MedWallet Unified Patient Medical Record Platform · Client Presentation Demo</span>
+            <span>MedWallet Unified Patient Medical Record Platform Â· Client Presentation Demo</span>
           </div>
-          <span>Fictional demonstration dataset only · No real patient health data</span>
+          <span>Fictional demonstration dataset only Â· No real patient health data</span>
         </div>
       </footer>
     </div>
   );
 }
+

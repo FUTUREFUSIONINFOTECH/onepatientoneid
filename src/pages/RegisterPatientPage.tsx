@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -79,7 +79,7 @@ export function RegisterPatientPage() {
           className="flex items-center gap-2 font-display text-lg font-bold text-slate-900"
         >
           <img
-            src={`${import.meta.env.BASE_URL}images/medwalletlogo`}
+            src={`${import.meta.env.BASE_URL}images/medwallet-logo.png`}
             alt="MedWallet"
             className="h-12 w-44 max-w-[45vw] object-contain object-left"
             onError={(event) => {
@@ -280,7 +280,7 @@ export function RegisterPatientPage() {
                     required
                     value={emergencyContact}
                     onChange={(e) => setEmergencyContact(e.target.value)}
-                    placeholder="Name (Relation) · +91 98455 00001"
+                    placeholder="Name (Relation) Â· +91 98455 00001"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
@@ -367,3 +367,4 @@ export function RegisterPatientPage() {
     </div>
   );
 }
+

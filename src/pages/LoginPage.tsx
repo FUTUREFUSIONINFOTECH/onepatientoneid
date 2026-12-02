@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Building2, ShieldCheck, UserCheck } from 'lucide-react';
 import { useEHR } from '../context/EHRContext';
@@ -53,7 +53,7 @@ export function LoginPage() {
   };
 
   const approvedHospitals = hospitals.filter((h) => h.status === 'approved');
-  const logoSrc = `${import.meta.env.BASE_URL}images/medwalletlogo`;
+  const logoSrc = `${import.meta.env.BASE_URL}images/medwallet-logo.png`;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -225,7 +225,7 @@ export function LoginPage() {
 
             {role === 'admin' && (
               <p className="text-xs font-mono text-slate-600">
-                admin@demo.com · admin123
+                admin@demo.com Â· admin123
               </p>
             )}
           </div>
@@ -234,3 +234,4 @@ export function LoginPage() {
     </div>
   );
 }
+

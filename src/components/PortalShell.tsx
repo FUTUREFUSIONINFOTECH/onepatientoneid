@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LogOut,
@@ -55,7 +55,7 @@ export function PortalShell({
     return location.pathname.startsWith(to);
   };
 
-  const logoSrc = `${import.meta.env.BASE_URL}images/medwalletlogo`;
+  const logoSrc = `${import.meta.env.BASE_URL}images/medwallet-logo.png`;
 
   const SidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
@@ -187,7 +187,7 @@ export function PortalShell({
             </button>
             <div className="min-w-0">
               <p className="text-xs text-slate-500 truncate">
-                MedWallet Network <span aria-hidden="true">·</span> {portalTitle}
+                MedWallet Network <span aria-hidden="true">Â·</span> {portalTitle}
               </p>
               <h1 className="text-sm sm:text-base font-display font-semibold text-slate-900 truncate">
                 {breadcrumb}
@@ -207,3 +207,4 @@ export function PortalShell({
     </div>
   );
 }
+
