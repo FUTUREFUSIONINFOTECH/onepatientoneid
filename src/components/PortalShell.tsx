@@ -60,18 +60,15 @@ export function PortalShell({
   const SidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
       <div className="px-5 py-5 border-b border-slate-200">
-        <Link to="/" className="flex items-center gap-2.5 group">
+        <Link to="/" className="flex items-center group" aria-label="MedWallet home">
           <img
             src={logoSrc}
-            alt="MedWallet logo"
-            className="w-9 h-9 rounded-lg object-contain shrink-0"
+            alt="MedWallet"
+            className="h-14 w-52 max-w-full object-contain object-left"
             onError={(event) => {
               event.currentTarget.style.display = 'none';
             }}
           />
-          <span className="font-display font-bold text-lg tracking-tight text-slate-900 whitespace-nowrap">
-            MedWallet
-          </span>
         </Link>
         <div className="mt-3 pt-3 border-t border-slate-100">
           <p className="text-xs font-semibold text-teal-800 truncate">{portalTitle}</p>
