@@ -91,7 +91,7 @@ export function AdminPortal() {
       portalTitle="Super Admin Portal"
       portalSubtitle="Central Governance Console"
       navItems={navItems}
-      breadcrumb="MedAxis Network Governance & Compliance"
+      breadcrumb="MedWallet Network Governance & Compliance"
       headerAction={
         <Link
           to="/admin/hospitals"
@@ -1081,7 +1081,7 @@ function AuditLogsView({ auditLogs }: { auditLogs: ReturnType<typeof useEHR>['au
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'medaxis_audit_logs.csv';
+    link.download = 'MedWallet_audit_logs.csv';
     link.click();
     URL.revokeObjectURL(url);
   };
