@@ -139,7 +139,7 @@ export function HospitalPortal() {
       portalTitle={activeHospital.name}
       portalSubtitle={`Reg: ${activeHospital.registrationNumber}`}
       navItems={navItems}
-      breadcrumb={`${activeHospital.name} · Clinical EHR Console`}
+      breadcrumb={`${activeHospital.name} Â· Clinical EHR Console`}
       headerAction={
         <div className="flex items-center gap-2">
           <select
@@ -281,14 +281,14 @@ function HospitalOverview({
             <span className="font-mono font-semibold text-teal-800 tabular-nums">
               {hospital.registrationNumber}
             </span>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">Â·</span>
             <span>{hospital.type}</span>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">Â·</span>
             <span>{hospital.city}</span>
           </div>
           <h2 className="font-display text-xl font-bold text-slate-900 mt-1">{hospital.name}</h2>
           <p className="text-xs text-slate-600 mt-1">
-            {hospital.address} <span aria-hidden="true">·</span> {hospital.phone}
+            {hospital.address} <span aria-hidden="true">Â·</span> {hospital.phone}
           </p>
         </div>
 
@@ -365,8 +365,8 @@ function HospitalOverview({
                   <div className="min-w-0">
                     <p className="text-xs text-slate-500 tabular-nums">
                       <span className="font-mono font-semibold text-teal-800">{rec.patientId}</span>{' '}
-                      <span aria-hidden="true">·</span> {patient?.fullName || 'Patient'}{' '}
-                      <span aria-hidden="true">·</span> {rec.visitDate}
+                      <span aria-hidden="true">Â·</span> {patient?.fullName || 'Patient'}{' '}
+                      <span aria-hidden="true">Â·</span> {rec.visitDate}
                     </p>
                     <p className="text-sm font-semibold text-slate-900 truncate mt-0.5">
                       {rec.title}
@@ -621,7 +621,7 @@ function HospitalPatientSearch({
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <span className="font-mono">{p.id}</span> · {p.fullName}
+              <span className="font-mono">{p.id}</span> Â· {p.fullName}
             </button>
           ))}
         </div>
@@ -791,25 +791,41 @@ function HospitalPatientSearch({
           <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div className="flex items-start sm:items-center gap-4">
-                {foundPatient.avatarUrl ? (
-                  <img
-                    src={foundPatient.avatarUrl}
-                    alt={foundPatient.fullName}
-                    referrerPolicy="no-referrer"
-                    className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-emerald-50 shrink-0">
+                  {foundPatient.avatarUrl && (
+                    <img
+                      src={foundPatient.avatarUrl}
+                      alt={foundPatient.fullName}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      onError={(event) => {
+                        // Old demo profiles may still contain image URLs saved in LocalStorage.
+                        // Hide a failed image and reveal the initials/icon fallback instead.
+                        event.currentTarget.style.display = 'none';
+                        const fallback = event.currentTarget.parentElement?.querySelector(
+                          '[data-avatar-fallback]'
+                        ) as HTMLElement | null;
+                        if (fallback) fallback.style.display = 'flex';
+                      }}
+                    />
+                  )}
+                  <div
+                    data-avatar-fallback
+                    style={{ display: foundPatient.avatarUrl ? 'none' : 'flex' }}
+                    className="absolute inset-0 items-center justify-center"
+                    aria-label={`${foundPatient.fullName} profile image unavailable`}
+                  >
                     <User className="w-7 h-7 text-teal-700" />
                   </div>
-                )}
+                </div>
 
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono font-semibold text-teal-800 tabular-nums">
                       {foundPatient.id}
                     </span>
-                    <span aria-hidden="true">·</span>
+                    <span aria-hidden="true">Â·</span>
                     <span className="font-semibold text-emerald-700">
                       {isEmergencyUnlocked
                         ? 'Emergency Break-Glass Active'
@@ -817,16 +833,16 @@ function HospitalPatientSearch({
                         ? 'Patient Consent Authorized'
                         : 'Registered at This Hospital'}
                     </span>
-                    <span aria-hidden="true">·</span>
+                    <span aria-hidden="true">Â·</span>
                     <span className="text-slate-500 tabular-nums">
-                      Blood Group {foundPatient.bloodGroup} · DOB {foundPatient.dob}
+                      Blood Group {foundPatient.bloodGroup} Â· DOB {foundPatient.dob}
                     </span>
                   </div>
                   <h3 className="font-display text-xl font-bold text-slate-900 mt-1">
                     {foundPatient.fullName}
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    {foundPatient.mobile} <span aria-hidden="true">·</span> Emergency:{' '}
+                    {foundPatient.mobile} <span aria-hidden="true">Â·</span> Emergency:{' '}
                     {foundPatient.emergencyContact}
                   </p>
                   {hospitalRegistration && (
@@ -861,7 +877,7 @@ function HospitalPatientSearch({
                 <span className="font-semibold text-slate-500">Current Medications: </span>
                 <span className="text-slate-800">
                   {foundPatient.currentMedications.length > 0
-                    ? foundPatient.currentMedications.join(' · ')
+                    ? foundPatient.currentMedications.join(' Â· ')
                     : 'None documented'}
                 </span>
               </div>
@@ -940,15 +956,15 @@ function HospitalPatientSearch({
                           <span className="font-mono font-semibold text-teal-800 tabular-nums">
                             {rec.visitDate}
                           </span>
-                          <span aria-hidden="true">·</span>
+                          <span aria-hidden="true">Â·</span>
                           <span className="font-semibold text-slate-800">{rec.hospitalName}</span>
-                          <span aria-hidden="true">·</span>
+                          <span aria-hidden="true">Â·</span>
                           <span>{rec.doctorName}</span>
-                          <span aria-hidden="true">·</span>
+                          <span aria-hidden="true">Â·</span>
                           <span>{rec.category}</span>
                           {!isOwnHospital && (
                             <>
-                              <span aria-hidden="true">·</span>
+                              <span aria-hidden="true">Â·</span>
                               <span className="inline-flex items-center gap-1 text-slate-500">
                                 <Lock className="w-3 h-3" /> Read-Only External Record
                               </span>
@@ -1052,7 +1068,7 @@ function HospitalPatientSearch({
                   Add New Clinical Record
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Patient: {foundPatient.fullName} ({foundPatient.id}) · Facility: {hospital.name}
+                  Patient: {foundPatient.fullName} ({foundPatient.id}) Â· Facility: {hospital.name}
                 </p>
               </div>
               <button
@@ -1509,7 +1525,7 @@ function EmergencyAccessConsole({
             >
               {patients.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.id} — {p.fullName}
+                  {p.id} â€” {p.fullName}
                 </option>
               ))}
             </select>
@@ -1556,7 +1572,7 @@ function EmergencyAccessConsole({
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-semibold text-amber-900">
-                    Emergency View Active · {hospital.name}
+                    Emergency View Active Â· {hospital.name}
                   </p>
                   <h4 className="font-display text-lg font-bold text-slate-900">
                     {unlockedPatient.fullName} ({unlockedPatient.id})
@@ -1578,7 +1594,7 @@ function EmergencyAccessConsole({
                     <div key={r.id} className="p-3 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs text-slate-500 tabular-nums">
-                          {r.visitDate} · {r.hospitalName}
+                          {r.visitDate} Â· {r.hospitalName}
                         </p>
                         <p className="text-xs font-semibold text-slate-900 truncate">{r.title}</p>
                       </div>
@@ -1611,7 +1627,7 @@ function EmergencyAccessConsole({
                   <div key={log.id} className="p-4 text-xs space-y-1">
                     <div className="flex items-center justify-between text-slate-500 tabular-nums">
                       <span className="font-semibold text-rose-700">
-                        {log.hospitalName} · {log.actorName}
+                        {log.hospitalName} Â· {log.actorName}
                       </span>
                       <span className="font-mono">{new Date(log.timestamp).toLocaleString()}</span>
                     </div>
